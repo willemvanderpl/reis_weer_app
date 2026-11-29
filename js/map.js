@@ -4,53 +4,32 @@ import { describeWeatherCode, assessDrivingHazards } from "./waypoints.js";
 const DEFAULT_CENTER = [48.5, 5.0];
 const DEFAULT_ZOOM = 5;
 
-const TILE_THEMES = {
-  dark: {
-    url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-  },
-  light: {
-    url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-  },
-};
+const OSM_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const OSM_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 let mapInstance = null;
-let baseTileLayer = null;
 let routeLayerGroup = null;
 let weatherLayerGroup = null;
 
 /**
- * Swap the base tile layer between CartoDB Dark Matter and CartoDB Voyager
- * without clearing the active route or weather badges.
+ * Theme switching for the map tiles is handled purely via CSS filter on
+ * `.leaflet-tile-pane` (see css/style.css), so switching Light/Dark is instant
+ * and uses 100% free OpenStreetMap tiles with no API key required.
  *
- * @param {"dark" | "light"} theme
+ * @param {"dark" | "light"} _theme
  */
-export function setMapTheme(theme) {
-  if (!mapInstance) return;
-
-  const config = TILE_THEMES[theme === "light" ? "light" : "dark"];
-  if (baseTileLayer) {
-    mapInstance.removeLayer(baseTileLayer);
-  }
-
-  baseTileLayer = L.tileLayer(config.url, {
-    maxZoom: 19,
-    subdomains: "abcd",
-    attribution: config.attribution,
-  }).addTo(mapInstance);
-  baseTileLayer.bringToBack();
+export function setMapTheme(_theme) {
+  // No tile reload needed; CSS reacts automatically to <html data-theme="...">
 }
 
 /**
  * Initialize the Leaflet map inside the given container element ID.
  *
  * @param {string} containerId
- * @param {"dark" | "light"} [initialTheme="dark"]
+ * @param {"dark" | "light"} [_initialTheme="dark"]
  */
-export function initMap(containerId, initialTheme = "dark") {
+export function initMap(containerId, _initialTheme = "dark") {
   mapInstance = L.map(containerId, { zoomControl: false }).setView(
     DEFAULT_CENTER,
     DEFAULT_ZOOM
@@ -59,7 +38,10 @@ export function initMap(containerId, initialTheme = "dark") {
   // Place zoom controls at bottom-right so they never collide with the top HUD cards
   L.control.zoom({ position: "bottomright" }).addTo(mapInstance);
 
-  setMapTheme(initialTheme);
+  L.tileLayer(OSM_TILE_URL, {
+    maxZoom: 19,
+    attribution: OSM_ATTRIBUTION,
+  }).addTo(mapInstance);
 
   // Separate LayerGroups let us clear/update weather badges (e.g. when changing
   // departure time) without redrawing the route polyline.

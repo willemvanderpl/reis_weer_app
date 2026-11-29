@@ -93,6 +93,22 @@ body {
   background: var(--bg);
 }
 
+/*
+  Style free OpenStreetMap tiles into a sleek dark cockpit map without needing
+  a paid/keyed basemap provider. Applying the filter only to .leaflet-tile-pane
+  leaves the glowing route line, pins, weather badges, and popups untouched.
+*/
+:root .leaflet-tile-pane,
+[data-theme="dark"] .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(90%) contrast(92%) saturate(75%);
+  transition: filter 0.25s ease;
+}
+
+[data-theme="light"] .leaflet-tile-pane {
+  filter: saturate(92%) contrast(98%);
+  transition: filter 0.25s ease;
+}
+
 /* ==========================================================================
    Top-Left Floating Frosted-Glass HUD Panel
    ========================================================================== */
