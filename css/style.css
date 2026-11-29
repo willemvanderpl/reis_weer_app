@@ -4,51 +4,51 @@
    ========================================================================== */
 :root,
 [data-theme="dark"] {
-  --bg: #070b14;
-  --glass-bg: rgba(11, 17, 32, 0.8);
-  --glass-solid: #0f172a;
-  --input-bg: rgba(15, 23, 42, 0.85);
-  --stat-bg: rgba(30, 41, 59, 0.55);
+  --bg: #131b2c;
+  --glass-bg: rgba(23, 33, 52, 0.84);
+  --glass-solid: #1b273d;
+  --input-bg: rgba(31, 44, 68, 0.88);
+  --stat-bg: rgba(45, 61, 90, 0.55);
   --text: #f1f5f9;
-  --text-muted: #94a3b8;
-  --border: rgba(148, 163, 184, 0.18);
+  --text-muted: #a8b7cc;
+  --border: rgba(148, 163, 184, 0.22);
   --border-strong: rgba(56, 189, 248, 0.55);
   --accent: #38bdf8;
   --accent-strong: #2563eb;
   --accent-glow: rgba(56, 189, 248, 0.28);
-  --shadow-hud: 0 16px 40px rgba(0, 0, 0, 0.5);
-  --badge-bg: rgba(15, 23, 42, 0.92);
+  --shadow-hud: 0 14px 36px rgba(0, 0, 0, 0.42);
+  --badge-bg: rgba(24, 35, 56, 0.94);
   --badge-text: #f8fafc;
-  --popup-bg: #0f172a;
-  --popup-border: rgba(148, 163, 184, 0.22);
-  --slider-track: rgba(148, 163, 184, 0.25);
-  --caution-bg: rgba(249, 115, 22, 0.16);
+  --popup-bg: #1b273d;
+  --popup-border: rgba(148, 163, 184, 0.25);
+  --slider-track: rgba(148, 163, 184, 0.3);
+  --caution-bg: rgba(249, 115, 22, 0.18);
   --caution-border: #f97316;
   --caution-text: #fdba74;
-  --warning-bg: rgba(239, 68, 68, 0.18);
+  --warning-bg: rgba(239, 68, 68, 0.2);
   --warning-border: #ef4444;
   --warning-text: #fca5a5;
 }
 
 [data-theme="light"] {
-  --bg: #eef2f7;
-  --glass-bg: rgba(255, 255, 255, 0.86);
-  --glass-solid: #ffffff;
-  --input-bg: rgba(248, 250, 252, 0.95);
-  --stat-bg: rgba(241, 245, 249, 0.9);
+  --bg: #dbe3ee;
+  --glass-bg: rgba(232, 238, 246, 0.88);
+  --glass-solid: #e4ebf4;
+  --input-bg: rgba(243, 246, 251, 0.92);
+  --stat-bg: rgba(214, 223, 236, 0.78);
   --text: #0f172a;
   --text-muted: #475569;
-  --border: rgba(15, 23, 42, 0.12);
+  --border: rgba(15, 23, 42, 0.14);
   --border-strong: rgba(37, 99, 235, 0.5);
   --accent: #0284c7;
   --accent-strong: #2563eb;
   --accent-glow: rgba(37, 99, 235, 0.2);
-  --shadow-hud: 0 12px 32px rgba(15, 23, 42, 0.14);
-  --badge-bg: rgba(255, 255, 255, 0.96);
+  --shadow-hud: 0 12px 30px rgba(15, 23, 42, 0.16);
+  --badge-bg: rgba(238, 243, 249, 0.96);
   --badge-text: #0f172a;
-  --popup-bg: #ffffff;
-  --popup-border: rgba(15, 23, 42, 0.12);
-  --slider-track: rgba(15, 23, 42, 0.14);
+  --popup-bg: #e7edf6;
+  --popup-border: rgba(15, 23, 42, 0.15);
+  --slider-track: rgba(15, 23, 42, 0.18);
   --caution-bg: #ffedd5;
   --caution-border: #ea580c;
   --caution-text: #9a3412;
@@ -100,12 +100,12 @@ body {
 */
 :root .leaflet-tile-pane,
 [data-theme="dark"] .leaflet-tile-pane {
-  filter: invert(100%) hue-rotate(180deg) brightness(90%) contrast(92%) saturate(75%);
+  filter: invert(90%) hue-rotate(180deg) brightness(106%) contrast(88%) saturate(80%);
   transition: filter 0.25s ease;
 }
 
 [data-theme="light"] .leaflet-tile-pane {
-  filter: saturate(92%) contrast(98%);
+  filter: brightness(92%) contrast(96%) saturate(82%);
   transition: filter 0.25s ease;
 }
 
