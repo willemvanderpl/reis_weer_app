@@ -1,3 +1,65 @@
+/* ==========================================================================
+   Dark-First Cockpit Theme Variables
+   Shared palette with connectenzo.nl
+   ========================================================================== */
+:root,
+[data-theme="dark"] {
+  --bg: #070b14;
+  --glass-bg: rgba(11, 17, 32, 0.8);
+  --glass-solid: #0f172a;
+  --input-bg: rgba(15, 23, 42, 0.85);
+  --stat-bg: rgba(30, 41, 59, 0.55);
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --border: rgba(148, 163, 184, 0.18);
+  --border-strong: rgba(56, 189, 248, 0.55);
+  --accent: #38bdf8;
+  --accent-strong: #2563eb;
+  --accent-glow: rgba(56, 189, 248, 0.28);
+  --shadow-hud: 0 16px 40px rgba(0, 0, 0, 0.5);
+  --badge-bg: rgba(15, 23, 42, 0.92);
+  --badge-text: #f8fafc;
+  --popup-bg: #0f172a;
+  --popup-border: rgba(148, 163, 184, 0.22);
+  --slider-track: rgba(148, 163, 184, 0.25);
+  --caution-bg: rgba(249, 115, 22, 0.16);
+  --caution-border: #f97316;
+  --caution-text: #fdba74;
+  --warning-bg: rgba(239, 68, 68, 0.18);
+  --warning-border: #ef4444;
+  --warning-text: #fca5a5;
+}
+
+[data-theme="light"] {
+  --bg: #eef2f7;
+  --glass-bg: rgba(255, 255, 255, 0.86);
+  --glass-solid: #ffffff;
+  --input-bg: rgba(248, 250, 252, 0.95);
+  --stat-bg: rgba(241, 245, 249, 0.9);
+  --text: #0f172a;
+  --text-muted: #475569;
+  --border: rgba(15, 23, 42, 0.12);
+  --border-strong: rgba(37, 99, 235, 0.5);
+  --accent: #0284c7;
+  --accent-strong: #2563eb;
+  --accent-glow: rgba(37, 99, 235, 0.2);
+  --shadow-hud: 0 12px 32px rgba(15, 23, 42, 0.14);
+  --badge-bg: rgba(255, 255, 255, 0.96);
+  --badge-text: #0f172a;
+  --popup-bg: #ffffff;
+  --popup-border: rgba(15, 23, 42, 0.12);
+  --slider-track: rgba(15, 23, 42, 0.14);
+  --caution-bg: #ffedd5;
+  --caution-border: #ea580c;
+  --caution-text: #9a3412;
+  --warning-bg: #fee2e2;
+  --warning-border: #dc2626;
+  --warning-text: #991b1b;
+}
+
+/* ==========================================================================
+   Base & Full-Bleed Map
+   ========================================================================== */
 *,
 *::before,
 *::after {
@@ -8,42 +70,154 @@ html,
 body {
   margin: 0;
   padding: 0;
+  width: 100%;
   height: 100%;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  color: #1f2937;
-  background-color: #f8fafc;
+  overflow: hidden;
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background-color: var(--bg);
+  -webkit-font-smoothing: antialiased;
 }
 
-body {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
+.map-wrapper {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
 }
 
-.control-bar {
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
-  padding: 0.85rem 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+#map {
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+}
+
+/* ==========================================================================
+   Top-Left Floating Frosted-Glass HUD Panel
+   ========================================================================== */
+.hud-panel {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  width: min(370px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 8.5rem);
+  overflow-y: auto;
+  overflow-x: visible;
   z-index: 1000;
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 1rem 1.1rem;
+  box-shadow: var(--shadow-hud);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.hud-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.brand-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(37, 99, 235, 0.25));
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: var(--accent);
+}
+
+.brand-icon svg {
+  width: 19px;
+  height: 19px;
 }
 
 .brand h1 {
   margin: 0;
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #0f172a;
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
+.brand-sub {
+  margin: 0.1rem 0 0;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--stat-bg);
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, transform 0.2s ease;
+}
+
+.icon-btn:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.icon-btn svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.22s ease;
+}
+
+.hud-panel.is-collapsed .icon-btn svg {
+  transform: rotate(180deg);
+}
+
+.hud-panel.is-collapsed .hud-body {
+  display: none;
+}
+
+.hud-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+/* ==========================================================================
+   Route Form & Inputs
+   ========================================================================== */
 .route-form {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.75rem;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.inputs-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
 }
 
 .input-group {
@@ -51,159 +225,305 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  flex: 1 1 200px;
-}
-
-#swap-btn {
-  padding: 0.5rem 0.7rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  background: #f8fafc;
-  color: #334155;
-  font-size: 1rem;
-  line-height: 1.2;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-#swap-btn:hover {
-  background: #e2e8f0;
-  border-color: #94a3b8;
-}
-
-/* Autocomplete dropdown menu */
-.suggestions-list {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  margin: 0;
-  padding: 0.25rem 0;
-  list-style: none;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
-  z-index: 1200;
-  max-height: 220px;
-  overflow-y: auto;
-}
-
-.suggestion-item {
-  padding: 0.5rem 0.75rem;
-  font-size: 0.9rem;
-  color: #0f172a;
-  cursor: pointer;
-}
-
-.suggestion-item:hover,
-.suggestion-item.active {
-  background: #eff6ff;
-  color: #1d4ed8;
 }
 
 .input-group label {
-  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.74rem;
   font-weight: 600;
-  color: #475569;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+.pin-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.pin-dot--start {
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
+}
+
+.pin-dot--end {
+  background: #f43f5e;
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.75);
 }
 
 .input-group input {
-  padding: 0.55rem 0.75rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 0.95rem;
-  color: #0f172a;
-  background: #ffffff;
+  width: 100%;
+  padding: 0.62rem 2.4rem 0.62rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  background: var(--input-bg);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input-group input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.7;
 }
 
 .input-group input:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+/* Floating swap button nestled on the right between start and end inputs */
+#swap-btn {
+  position: absolute;
+  right: 0.55rem;
+  top: 50%;
+  transform: translateY(-20%);
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--glass-solid);
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 5;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  transition: color 0.15s ease, border-color 0.15s ease, transform 0.18s ease;
+}
+
+#swap-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+#swap-btn:hover {
+  color: var(--accent);
+  border-color: var(--border-strong);
+  transform: translateY(-20%) scale(1.06);
+}
+
+/* Autocomplete dropdown */
+.suggestions-list {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  background: var(--glass-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+  z-index: 1400;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.suggestion-item {
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.suggestion-item:hover,
+.suggestion-item.active {
+  background: rgba(56, 189, 248, 0.16);
+  color: var(--accent);
 }
 
 #plan-btn {
-  padding: 0.6rem 1.25rem;
+  width: 100%;
+  padding: 0.7rem 1.2rem;
   border: none;
-  border-radius: 6px;
-  background-color: #2563eb;
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
   color: #ffffff;
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.15s ease;
+  box-shadow: 0 6px 20px var(--accent-glow);
+  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
 }
 
 #plan-btn:hover:not(:disabled) {
-  background-color: #1d4ed8;
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: 0 10px 24px var(--accent-glow);
 }
 
 #plan-btn:disabled {
-  background-color: #93c5fd;
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
-.info-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1.5rem;
-  min-height: 1.4rem;
+/* ==========================================================================
+   Trip Stat Pills, Hazards & Status
+   ========================================================================== */
+.route-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
 }
 
-.route-summary {
+.stat-weather-group {
+  display: contents;
+}
+
+.stat-weather-group[hidden] {
+  display: none;
+}
+
+.stat-pill {
+  background: var(--stat-bg);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 0.5rem 0.7rem;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
-  font-size: 0.92rem;
-  color: #0f172a;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  border-radius: 6px;
-  padding: 0.35rem 0.75rem;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.stat-label {
+  font-size: 0.69rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.stat-value {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.hazard-banner {
+  padding: 0.55rem 0.75rem;
+  border-radius: 11px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.hazard-banner--caution {
+  background: var(--caution-bg);
+  color: var(--caution-text);
+  border: 1px solid var(--caution-border);
+}
+
+.hazard-banner--warning {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border: 1px solid var(--warning-border);
 }
 
 .status-message {
   margin: 0;
-  font-size: 0.88rem;
-  color: #475569;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.status-message:empty {
+  display: none;
 }
 
 .status-message.error {
-  color: #b91c1c;
+  color: #f87171;
   font-weight: 500;
 }
 
-/* Live driving hazard alert banner */
-.hazard-banner {
-  padding: 0.45rem 0.75rem;
-  border-radius: 6px;
-  font-size: 0.86rem;
+[data-theme="light"] .status-message.error {
+  color: #b91c1c;
+}
+
+/* ==========================================================================
+   Top-Right Floating Theme Toggle Pill
+   ========================================================================== */
+.theme-toggle {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.82rem;
   font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-hud);
+  transition: border-color 0.2s ease, transform 0.15s ease;
 }
 
-.hazard-banner--caution {
-  background: #ffedd5;
-  color: #9a3412;
-  border: 1px solid #f97316;
+.theme-toggle:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
 }
 
-.hazard-banner--warning {
-  background: #fee2e2;
-  color: #991b1b;
-  border: 1px solid #dc2626;
+.theme-toggle svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
 }
 
-/* Phase 3: Departure time slider controls */
-.time-controls {
+[data-theme="dark"] .icon-moon,
+:root .icon-moon {
+  display: none;
+}
+
+[data-theme="light"] .icon-sun {
+  display: none;
+}
+
+[data-theme="light"] .icon-moon {
+  display: block;
+}
+
+/* ==========================================================================
+   Bottom Floating Departure-Time Dock
+   ========================================================================== */
+.time-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 1.15rem;
+  transform: translateX(-50%);
+  width: min(640px, calc(100vw - 2rem));
+  z-index: 1000;
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 0.85rem 1.15rem 0.95rem;
+  box-shadow: var(--shadow-hud);
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid #e2e8f0;
+  gap: 0.65rem;
+}
+
+.time-dock[hidden] {
+  display: none;
 }
 
 .time-header {
@@ -212,142 +532,189 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  font-size: 0.88rem;
-  color: #0f172a;
+}
+
+.time-label {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+}
+
+.time-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.time-chip-k {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
 }
 
 .time-arrow {
-  margin: 0 0.35rem;
-  color: #64748b;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.time-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .offset-badge {
-  font-size: 0.78rem;
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: 0.75rem;
   font-weight: 700;
-  color: #1d4ed8;
-  background: #dbeafe;
-  padding: 0.15rem 0.55rem;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+  padding: 0.2rem 0.65rem;
   border-radius: 999px;
+}
+
+#reset-time-btn {
+  padding: 0.28rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--stat-bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+#reset-time-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--accent);
+}
+
+#reset-time-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .time-slider-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
 }
 
+/* Custom sleek range slider */
 #departure-slider {
-  flex: 1;
-  accent-color: #2563eb;
-  cursor: pointer;
-}
-
-#reset-time-btn {
-  padding: 0.35rem 0.75rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  background: #f8fafc;
-  color: #334155;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-#reset-time-btn:hover:not(:disabled) {
-  background: #e2e8f0;
-  border-color: #94a3b8;
-}
-
-#reset-time-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.map-wrapper {
-  flex: 1;
-  position: relative;
-  min-height: 0;
-}
-
-#map {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
-  height: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--slider-track);
+  outline: none;
+  cursor: pointer;
 }
 
-@media (max-width: 640px) {
-  .control-bar {
-    padding: 0.75rem;
-  }
-
-  #plan-btn {
-    width: 100%;
-  }
+#departure-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 0 12px var(--accent-glow);
+  cursor: pointer;
+  transition: transform 0.12s ease;
 }
 
-/* Weather pill badges placed along the route */
-.weather-badge-wrapper {
+#departure-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+#departure-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 0 12px var(--accent-glow);
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   Map Weather Pill Badges, Custom Pins & Styled Leaflet Popups
+   ========================================================================== */
+.weather-badge-wrapper,
+.route-pin-wrapper {
   background: transparent;
   border: none;
+}
+
+.route-pin {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  transform: translate(-50%, -50%);
+}
+
+.route-pin--start {
+  background: #38bdf8;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.35), 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.route-pin--end {
+  background: #f43f5e;
+  box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.35), 0 4px 12px rgba(0, 0, 0, 0.45);
 }
 
 .weather-badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.2rem 0.5rem;
-  background: #ffffff;
-  color: #0f172a;
-  border: 1.5px solid #2563eb;
+  gap: 0.28rem;
+  padding: 0.24rem 0.58rem;
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  border: 1.5px solid var(--accent);
   border-radius: 999px;
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
   font-size: 0.8rem;
   font-weight: 700;
   white-space: nowrap;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
   transform: translate(-50%, -50%);
-  transition: transform 0.12s ease, background-color 0.12s ease;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
 
 .weather-badge:hover {
-  background: #eff6ff;
-  transform: translate(-50%, -50%) scale(1.08);
+  transform: translate(-50%, -50%) scale(1.1);
+  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.4);
 }
 
 .weather-badge--caution {
-  border: 2px solid #ea580c;
-  background: #fed7aa;
-  color: #9a3412;
+  border-color: #f97316;
+  background: #431407;
+  color: #fed7aa;
+  box-shadow: 0 4px 14px rgba(249, 115, 22, 0.35);
 }
 
-.weather-badge--caution:hover {
-  background: #fdba74;
-}
-
-.weather-badge--warning {
-  border: 2px solid #dc2626;
-  background: #fecaca;
-  color: #991b1b;
-}
-
-.weather-badge--warning:hover {
-  background: #fca5a5;
-}
-
-.weather-popup-hazards {
-  font-size: 0.8rem;
-  font-weight: 700;
-  padding: 0.25rem 0.45rem;
-  border-radius: 4px;
-  margin-bottom: 0.4rem;
-}
-
-.weather-popup-hazards--caution {
+[data-theme="light"] .weather-badge--caution {
   background: #ffedd5;
   color: #9a3412;
 }
 
-.weather-popup-hazards--warning {
+.weather-badge--warning {
+  border-color: #ef4444;
+  background: #450a0a;
+  color: #fecaca;
+  box-shadow: 0 4px 16px rgba(239, 68, 68, 0.45);
+}
+
+[data-theme="light"] .weather-badge--warning {
   background: #fee2e2;
   color: #991b1b;
 }
@@ -357,37 +724,126 @@ body {
   line-height: 1;
 }
 
-/* Detailed weather popup styling */
+/* Override Leaflet popup & zoom controls to match cockpit theme */
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--popup-bg) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--popup-border);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45) !important;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 14px !important;
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+  color: var(--text-muted) !important;
+  padding: 6px 8px 0 0 !important;
+}
+
+.leaflet-bar {
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: var(--shadow-hud) !important;
+}
+
+.leaflet-bar a {
+  background: var(--glass-bg) !important;
+  backdrop-filter: blur(14px);
+  color: var(--text) !important;
+  border-bottom-color: var(--border) !important;
+}
+
+.leaflet-bar a:hover {
+  background: var(--glass-solid) !important;
+  color: var(--accent) !important;
+}
+
 .weather-popup {
-  font-size: 0.88rem;
-  line-height: 1.4;
-  min-width: 150px;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  min-width: 175px;
 }
 
 .weather-popup-title {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
   font-weight: 700;
-  color: #0f172a;
+  font-size: 0.92rem;
+  color: var(--text);
 }
 
 .weather-popup-eta {
-  font-size: 0.8rem;
-  color: #475569;
-  margin-bottom: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-bottom: 0.4rem;
 }
 
 .weather-popup-condition {
   font-weight: 600;
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.45rem;
+}
+
+.weather-popup-hazards {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.3rem 0.5rem;
+  border-radius: 7px;
+  margin-bottom: 0.45rem;
+}
+
+.weather-popup-hazards--caution {
+  background: var(--caution-bg);
+  color: var(--caution-text);
+}
+
+.weather-popup-hazards--warning {
+  background: var(--warning-bg);
+  color: var(--warning-text);
 }
 
 .weather-popup-stats {
   list-style: none;
   margin: 0;
-  padding: 0;
-  border-top: 1px solid #e2e8f0;
-  padding-top: 0.35rem;
+  padding: 0.45rem 0 0;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
 }
 
-.weather-popup-stats li {
-  margin: 0.1rem 0;
+/* ==========================================================================
+   Responsive Mobile Adjustments
+   ========================================================================== */
+@media (max-width: 640px) {
+  .hud-panel {
+    top: 0.75rem;
+    left: 0.75rem;
+    width: calc(100vw - 5.25rem);
+    max-height: calc(100dvh - 10rem);
+    padding: 0.8rem 0.9rem;
+  }
+
+  .theme-toggle {
+    top: 0.75rem;
+    right: 0.75rem;
+    padding: 0.52rem;
+  }
+
+  .theme-toggle .theme-label {
+    display: none;
+  }
+
+  .time-dock {
+    bottom: 0.75rem;
+    width: calc(100vw - 1.5rem);
+    padding: 0.75rem 0.9rem;
+  }
+
+  /* Keep Leaflet zoom controls out of the way of the bottom dock on small screens */
+  .leaflet-bottom.leaflet-right {
+    bottom: 6.5rem;
+  }
 }

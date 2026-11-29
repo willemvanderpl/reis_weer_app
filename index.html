@@ -1,10 +1,27 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="nl" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Route-Weer Planner</title>
   <meta name="description" content="Plan een autoroute en bekijk de 7-daagse weersverwachting langs je rit." />
+
+  <!-- Apply saved theme before first paint (shared with connectenzo.nl) -->
+  <script>
+    (function () {
+      const saved = localStorage.getItem("connectenzo-theme");
+      if (saved === "light" || saved === "dark") {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
 
   <!-- Leaflet CSS (map tiles, markers, controls) -->
   <link
@@ -15,97 +32,169 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <header class="control-bar">
-    <div class="brand">
-      <h1>Route-Weer Planner</h1>
-    </div>
-
-    <form id="route-form" class="route-form" novalidate>
-      <div class="input-group">
-        <label for="start-input">Vertrekpunt</label>
-        <input
-          id="start-input"
-          name="start"
-          type="text"
-          placeholder="bijv. Delft, Nederland"
-          autocomplete="off"
-          required
-        />
-        <ul id="start-suggestions" class="suggestions-list" role="listbox" hidden></ul>
-      </div>
-
-      <button
-        id="swap-btn"
-        type="button"
-        title="Wissel vertrekpunt en bestemming"
-        aria-label="Wissel vertrekpunt en bestemming"
-      >
-        ⇄
-      </button>
-
-      <div class="input-group">
-        <label for="end-input">Bestemming</label>
-        <input
-          id="end-input"
-          name="end"
-          type="text"
-          placeholder="bijv. Barcelona, Spanje"
-          autocomplete="off"
-          required
-        />
-        <ul id="end-suggestions" class="suggestions-list" role="listbox" hidden></ul>
-      </div>
-
-      <button id="plan-btn" type="submit">Plan route</button>
-    </form>
-
-    <div class="info-row">
-      <div id="route-summary" class="route-summary" hidden>
-        <span class="summary-item">
-          <strong>Afstand:</strong> <span id="summary-distance">—</span>
-        </span>
-        <span class="summary-item">
-          <strong>Geschatte reistijd:</strong> <span id="summary-duration">—</span>
-        </span>
-        <span id="weather-highlights" class="summary-item" hidden>
-          <strong>Temp:</strong> <span id="summary-temp-range">—</span>
-          &nbsp;|&nbsp;
-          <strong>Max. regen:</strong> <span id="summary-max-rain">—</span>
-        </span>
-      </div>
-
-      <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
-    </div>
-
-    <div id="hazard-banner" class="hazard-banner" role="alert" hidden></div>
-
-    <div id="time-controls" class="time-controls" hidden>
-      <div class="time-header">
-        <label for="departure-slider" class="time-label">
-          <strong>Vertrek:</strong> <span id="depart-time-label">—</span>
-          <span class="time-arrow">→</span>
-          <strong>Aankomst:</strong> <span id="arrive-time-label">—</span>
-        </label>
-        <span id="offset-label" class="offset-badge">Nu</span>
-      </div>
-      <div class="time-slider-row">
-        <input
-          id="departure-slider"
-          type="range"
-          min="0"
-          max="120"
-          step="1"
-          value="0"
-          aria-label="Verschuif vertrektijd in uren"
-        />
-        <button id="reset-time-btn" type="button" disabled>Terug naar nu</button>
-      </div>
-    </div>
-  </header>
-
+  <!-- Full-bleed edge-to-edge interactive map -->
   <main class="map-wrapper">
     <div id="map" aria-label="Interactieve routekaart"></div>
   </main>
+
+  <!-- Floating top-left frosted-glass HUD panel -->
+  <aside id="hud-panel" class="hud-panel" aria-label="Route en weer instellingen">
+    <div class="hud-header">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+            <path d="M8 19v2m4-2v2m4-2v2"></path>
+          </svg>
+        </span>
+        <div>
+          <h1>Route-Weer Planner</h1>
+          <p class="brand-sub">7-daagse verwachting langs je rit</p>
+        </div>
+      </div>
+
+      <button
+        id="hud-collapse-btn"
+        class="icon-btn"
+        type="button"
+        aria-expanded="true"
+        aria-controls="hud-body"
+        title="Paneel in- of uitklappen"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m18 15-6-6-6 6"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div id="hud-body" class="hud-body">
+      <form id="route-form" class="route-form" novalidate>
+        <div class="inputs-stack">
+          <div class="input-group">
+            <label for="start-input">
+              <span class="pin-dot pin-dot--start" aria-hidden="true"></span>
+              Vertrekpunt
+            </label>
+            <input
+              id="start-input"
+              name="start"
+              type="text"
+              placeholder="bijv. Delft, Nederland"
+              autocomplete="off"
+              required
+            />
+            <ul id="start-suggestions" class="suggestions-list" role="listbox" hidden></ul>
+          </div>
+
+          <button
+            id="swap-btn"
+            type="button"
+            title="Wissel vertrekpunt en bestemming"
+            aria-label="Wissel vertrekpunt en bestemming"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m7 15 5 5 5-5"></path>
+              <path d="m7 9 5-5 5 5"></path>
+            </svg>
+          </button>
+
+          <div class="input-group">
+            <label for="end-input">
+              <span class="pin-dot pin-dot--end" aria-hidden="true"></span>
+              Bestemming
+            </label>
+            <input
+              id="end-input"
+              name="end"
+              type="text"
+              placeholder="bijv. Barcelona, Spanje"
+              autocomplete="off"
+              required
+            />
+            <ul id="end-suggestions" class="suggestions-list" role="listbox" hidden></ul>
+          </div>
+        </div>
+
+        <button id="plan-btn" type="submit">Plan route</button>
+      </form>
+
+      <div id="route-summary" class="route-summary" hidden>
+        <div class="stat-pill">
+          <span class="stat-label">Afstand</span>
+          <span id="summary-distance" class="stat-value">—</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Reistijd</span>
+          <span id="summary-duration" class="stat-value">—</span>
+        </div>
+        <div id="weather-highlights" class="stat-weather-group" hidden>
+          <div class="stat-pill">
+            <span class="stat-label">Temp</span>
+            <span id="summary-temp-range" class="stat-value">—</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Max. regen</span>
+            <span id="summary-max-rain" class="stat-value">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="hazard-banner" class="hazard-banner" role="alert" hidden></div>
+
+      <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
+    </div>
+  </aside>
+
+  <!-- Floating top-right theme toggle pill -->
+  <button
+    id="theme-toggle"
+    class="theme-toggle"
+    type="button"
+    aria-label="Schakel tussen licht en donker thema"
+    title="Schakel kaart- en kleurenthema"
+  >
+    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4"></circle>
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+    </svg>
+    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+    </svg>
+    <span class="theme-label">Licht</span>
+  </button>
+
+  <!-- Floating bottom frosted-glass departure timeline dock -->
+  <section id="time-controls" class="time-dock" aria-label="Vertrektijd schuifregelaar" hidden>
+    <div class="time-header">
+      <label for="departure-slider" class="time-label">
+        <span class="time-chip">
+          <span class="time-chip-k">Vertrek</span>
+          <strong id="depart-time-label">—</strong>
+        </span>
+        <span class="time-arrow" aria-hidden="true">→</span>
+        <span class="time-chip">
+          <span class="time-chip-k">Aankomst</span>
+          <strong id="arrive-time-label">—</strong>
+        </span>
+      </label>
+      <div class="time-actions">
+        <span id="offset-label" class="offset-badge">Nu</span>
+        <button id="reset-time-btn" type="button" disabled>Terug naar nu</button>
+      </div>
+    </div>
+
+    <div class="time-slider-row">
+      <input
+        id="departure-slider"
+        type="range"
+        min="0"
+        max="120"
+        step="1"
+        value="0"
+        aria-label="Verschuif vertrektijd in uren"
+      />
+    </div>
+  </section>
 
   <!-- Leaflet JS exposes the global `L` object before our ES module runs -->
   <script

@@ -4,32 +4,72 @@ import { describeWeatherCode, assessDrivingHazards } from "./waypoints.js";
 const DEFAULT_CENTER = [48.5, 5.0];
 const DEFAULT_ZOOM = 5;
 
+const TILE_THEMES = {
+  dark: {
+    url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+  },
+  light: {
+    url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+  },
+};
+
 let mapInstance = null;
+let baseTileLayer = null;
 let routeLayerGroup = null;
 let weatherLayerGroup = null;
+
+/**
+ * Swap the base tile layer between CartoDB Dark Matter and CartoDB Voyager
+ * without clearing the active route or weather badges.
+ *
+ * @param {"dark" | "light"} theme
+ */
+export function setMapTheme(theme) {
+  if (!mapInstance) return;
+
+  const config = TILE_THEMES[theme === "light" ? "light" : "dark"];
+  if (baseTileLayer) {
+    mapInstance.removeLayer(baseTileLayer);
+  }
+
+  baseTileLayer = L.tileLayer(config.url, {
+    maxZoom: 19,
+    subdomains: "abcd",
+    attribution: config.attribution,
+  }).addTo(mapInstance);
+  baseTileLayer.bringToBack();
+}
 
 /**
  * Initialize the Leaflet map inside the given container element ID.
  *
  * @param {string} containerId
+ * @param {"dark" | "light"} [initialTheme="dark"]
  */
-export function initMap(containerId) {
-  mapInstance = L.map(containerId).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+export function initMap(containerId, initialTheme = "dark") {
+  mapInstance = L.map(containerId, { zoomControl: false }).setView(
+    DEFAULT_CENTER,
+    DEFAULT_ZOOM
+  );
 
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-  }).addTo(mapInstance);
+  // Place zoom controls at bottom-right so they never collide with the top HUD cards
+  L.control.zoom({ position: "bottomright" }).addTo(mapInstance);
+
+  setMapTheme(initialTheme);
 
   // Separate LayerGroups let us clear/update weather badges (e.g. when changing
-  // departure time in Phase 3) without redrawing the route polyline.
+  // departure time) without redrawing the route polyline.
   routeLayerGroup = L.layerGroup().addTo(mapInstance);
   weatherLayerGroup = L.layerGroup().addTo(mapInstance);
 }
 
 /**
- * Draw the driving route polyline and start/end markers, then zoom to fit.
+ * Draw a dual-layer glowing driving route polyline and minimalist start/end pins,
+ * then zoom to fit neatly around the floating HUD panels.
  *
  * @param {{ lat: number, lon: number, displayName: string }} start
  * @param {{ lat: number, lon: number, displayName: string }} end
@@ -46,21 +86,49 @@ export function renderRoute(start, end, geoJsonCoords) {
   // GeoJSON (from OSRM) stores points as [lon, lat], whereas Leaflet expects [lat, lon].
   const leafletLatLngs = geoJsonCoords.map(([lon, lat]) => [lat, lon]);
 
-  const routeLine = L.polyline(leafletLatLngs, {
-    color: "#2563eb",
-    weight: 5,
-    opacity: 0.85,
+  // Outer glow halo beneath the main route line for cockpit legibility on dark tiles
+  L.polyline(leafletLatLngs, {
+    color: "#38bdf8",
+    weight: 11,
+    opacity: 0.25,
+    lineCap: "round",
+    lineJoin: "round",
   }).addTo(routeLayerGroup);
 
-  L.marker([start.lat, start.lon])
+  const routeLine = L.polyline(leafletLatLngs, {
+    color: "#38bdf8",
+    weight: 4.5,
+    opacity: 0.95,
+    lineCap: "round",
+    lineJoin: "round",
+  }).addTo(routeLayerGroup);
+
+  const startPin = L.divIcon({
+    className: "route-pin-wrapper",
+    html: '<div class="route-pin route-pin--start"></div>',
+    iconSize: null,
+  });
+
+  const endPin = L.divIcon({
+    className: "route-pin-wrapper",
+    html: '<div class="route-pin route-pin--end"></div>',
+    iconSize: null,
+  });
+
+  L.marker([start.lat, start.lon], { icon: startPin })
     .bindPopup(`<strong>Vertrekpunt</strong><br>${start.displayName}`)
     .addTo(routeLayerGroup);
 
-  L.marker([end.lat, end.lon])
+  L.marker([end.lat, end.lon], { icon: endPin })
     .bindPopup(`<strong>Bestemming</strong><br>${end.displayName}`)
     .addTo(routeLayerGroup);
 
-  mapInstance.fitBounds(routeLine.getBounds(), { padding: [40, 40] });
+  // Offset fitBounds padding so the route frames cleanly beside the floating HUD
+  const isDesktop = window.innerWidth > 768;
+  mapInstance.fitBounds(routeLine.getBounds(), {
+    paddingTopLeft: [isDesktop ? 410 : 40, 80],
+    paddingBottomRight: [50, 145],
+  });
 }
 
 /**

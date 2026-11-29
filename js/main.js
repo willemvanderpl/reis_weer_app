@@ -5,7 +5,12 @@ import {
   fetchForecastForWaypoints,
   evaluateWaypointsAtDeparture,
 } from "./api.js";
-import { initMap, renderRoute, renderWeatherMarkers } from "./map.js";
+import {
+  initMap,
+  setMapTheme,
+  renderRoute,
+  renderWeatherMarkers,
+} from "./map.js";
 import { sampleRouteWaypoints, assessDrivingHazards } from "./waypoints.js";
 
 const routeForm = document.getElementById("route-form");
@@ -31,6 +36,11 @@ const arriveTimeLabel = document.getElementById("arrive-time-label");
 const offsetLabel = document.getElementById("offset-label");
 const resetTimeBtn = document.getElementById("reset-time-btn");
 
+const themeToggleBtn = document.getElementById("theme-toggle");
+const themeLabelEl = themeToggleBtn?.querySelector(".theme-label");
+const hudPanelEl = document.getElementById("hud-panel");
+const hudCollapseBtn = document.getElementById("hud-collapse-btn");
+
 // Cached coordinates when the user picks an autocomplete suggestion (skips Nominatim)
 let selectedStart = null;
 let selectedEnd = null;
@@ -38,8 +48,41 @@ let selectedEnd = null;
 // Cached data for the currently displayed trip so the slider updates locally with 0 API calls
 let activeTrip = null;
 
-// Initialize the interactive map as soon as the module loads
-initMap("map");
+const initialTheme =
+  document.documentElement.getAttribute("data-theme") === "light"
+    ? "light"
+    : "dark";
+
+// Initialize the interactive map with the matching dark/light tile theme
+initMap("map", initialTheme);
+
+function syncThemeToggleLabel(theme) {
+  if (themeLabelEl) {
+    themeLabelEl.textContent = theme === "light" ? "Donker" : "Licht";
+  }
+}
+
+syncThemeToggleLabel(initialTheme);
+
+themeToggleBtn?.addEventListener("click", () => {
+  const current = document.documentElement.getAttribute("data-theme");
+  const next = current === "light" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("connectenzo-theme", next);
+  setMapTheme(next);
+  syncThemeToggleLabel(next);
+});
+
+function setHudCollapsed(collapsed) {
+  if (!hudPanelEl || !hudCollapseBtn) return;
+  hudPanelEl.classList.toggle("is-collapsed", collapsed);
+  hudCollapseBtn.setAttribute("aria-expanded", String(!collapsed));
+}
+
+hudCollapseBtn?.addEventListener("click", () => {
+  const isCollapsed = hudPanelEl.classList.contains("is-collapsed");
+  setHudCollapsed(!isCollapsed);
+});
 
 /**
  * Attach debounced Photon autocomplete + keyboard navigation to a text input.
@@ -398,6 +441,11 @@ routeForm.addEventListener("submit", async (event) => {
       setStatus(
         `7-daagse verwachting geladen voor ${waypoints.length} punten. Sleep de schuifregelaar om vertrektijden te vergelijken.`
       );
+
+      // On narrow mobile screens, collapse the search card so the map fills the viewport
+      if (window.innerWidth <= 640) {
+        setHudCollapsed(true);
+      }
     } catch (weatherError) {
       // Keep the route visible even if the weather API fails
       console.error("Weather fetch failed:", weatherError);
