@@ -94,18 +94,18 @@ body {
 }
 
 /*
-  Style free OpenStreetMap tiles into a sleek dark cockpit map without needing
-  a paid/keyed basemap provider. Applying the filter only to .leaflet-tile-pane
-  leaves the glowing route line, pins, weather badges, and popups untouched.
+  Keep keyless OpenStreetMap tiles un-inverted so oceans stay crisp light blue
+  in both themes, while gently dimming the map in dark mode so the dark glass
+  HUD panels and glowing cyan route pop cleanly.
 */
 :root .leaflet-tile-pane,
 [data-theme="dark"] .leaflet-tile-pane {
-  filter: invert(88%) hue-rotate(180deg) brightness(114%) contrast(84%) saturate(135%);
+  filter: brightness(88%) contrast(102%) saturate(95%);
   transition: filter 0.25s ease;
 }
 
 [data-theme="light"] .leaflet-tile-pane {
-  filter: brightness(95%) contrast(96%) saturate(95%);
+  filter: brightness(96%) contrast(98%) saturate(95%);
   transition: filter 0.25s ease;
 }
 
