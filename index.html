@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="nl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Route-Weather Planner</title>
+  <title>Route-Weer Planner</title>
+  <meta name="description" content="Plan een autoroute en bekijk de 7-daagse weersverwachting langs je rit." />
 
   <!-- Leaflet CSS (map tiles, markers, controls) -->
   <link
@@ -16,17 +17,17 @@
 <body>
   <header class="control-bar">
     <div class="brand">
-      <h1>Route-Weather Planner</h1>
+      <h1>Route-Weer Planner</h1>
     </div>
 
     <form id="route-form" class="route-form" novalidate>
       <div class="input-group">
-        <label for="start-input">Start</label>
+        <label for="start-input">Vertrekpunt</label>
         <input
           id="start-input"
           name="start"
           type="text"
-          placeholder="e.g., Delft, Netherlands"
+          placeholder="bijv. Delft, Nederland"
           autocomplete="off"
           required
         />
@@ -36,40 +37,40 @@
       <button
         id="swap-btn"
         type="button"
-        title="Swap start and destination"
-        aria-label="Swap start and destination"
+        title="Wissel vertrekpunt en bestemming"
+        aria-label="Wissel vertrekpunt en bestemming"
       >
         ⇄
       </button>
 
       <div class="input-group">
-        <label for="end-input">Destination</label>
+        <label for="end-input">Bestemming</label>
         <input
           id="end-input"
           name="end"
           type="text"
-          placeholder="e.g., Barcelona, Spain"
+          placeholder="bijv. Barcelona, Spanje"
           autocomplete="off"
           required
         />
         <ul id="end-suggestions" class="suggestions-list" role="listbox" hidden></ul>
       </div>
 
-      <button id="plan-btn" type="submit">Plan Route</button>
+      <button id="plan-btn" type="submit">Plan route</button>
     </form>
 
     <div class="info-row">
       <div id="route-summary" class="route-summary" hidden>
         <span class="summary-item">
-          <strong>Distance:</strong> <span id="summary-distance">—</span>
+          <strong>Afstand:</strong> <span id="summary-distance">—</span>
         </span>
         <span class="summary-item">
-          <strong>Est. Drive Time:</strong> <span id="summary-duration">—</span>
+          <strong>Geschatte reistijd:</strong> <span id="summary-duration">—</span>
         </span>
         <span id="weather-highlights" class="summary-item" hidden>
           <strong>Temp:</strong> <span id="summary-temp-range">—</span>
           &nbsp;|&nbsp;
-          <strong>Max Rain:</strong> <span id="summary-max-rain">—</span>
+          <strong>Max. regen:</strong> <span id="summary-max-rain">—</span>
         </span>
       </div>
 
@@ -81,11 +82,11 @@
     <div id="time-controls" class="time-controls" hidden>
       <div class="time-header">
         <label for="departure-slider" class="time-label">
-          <strong>Departure:</strong> <span id="depart-time-label">—</span>
+          <strong>Vertrek:</strong> <span id="depart-time-label">—</span>
           <span class="time-arrow">→</span>
-          <strong>Arrival:</strong> <span id="arrive-time-label">—</span>
+          <strong>Aankomst:</strong> <span id="arrive-time-label">—</span>
         </label>
-        <span id="offset-label" class="offset-badge">Now</span>
+        <span id="offset-label" class="offset-badge">Nu</span>
       </div>
       <div class="time-slider-row">
         <input
@@ -95,15 +96,15 @@
           max="120"
           step="1"
           value="0"
-          aria-label="Shift departure time in hours"
+          aria-label="Verschuif vertrektijd in uren"
         />
-        <button id="reset-time-btn" type="button" disabled>Reset to Now</button>
+        <button id="reset-time-btn" type="button" disabled>Terug naar nu</button>
       </div>
     </div>
   </header>
 
   <main class="map-wrapper">
-    <div id="map" aria-label="Interactive route map"></div>
+    <div id="map" aria-label="Interactieve routekaart"></div>
   </main>
 
   <!-- Leaflet JS exposes the global `L` object before our ES module runs -->
