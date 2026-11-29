@@ -101,21 +101,21 @@ export function sampleRouteWaypoints(
  * @returns {{ icon: string, label: string, severity: "clear" | "caution" | "warning" }}
  */
 export function describeWeatherCode(code) {
-  if (code === 0) return { icon: "☀️", label: "Clear sky", severity: "clear" };
-  if (code === 1) return { icon: "🌤️", label: "Mainly clear", severity: "clear" };
-  if (code === 2) return { icon: "⛅", label: "Partly cloudy", severity: "clear" };
-  if (code === 3) return { icon: "☁️", label: "Overcast", severity: "clear" };
-  if (code === 45 || code === 48) return { icon: "🌫️", label: "Fog", severity: "caution" };
-  if (code >= 51 && code <= 55) return { icon: "🌦️", label: "Drizzle", severity: "caution" };
-  if (code === 56 || code === 57) return { icon: "🌨️", label: "Freezing drizzle", severity: "warning" };
-  if (code >= 61 && code <= 65) return { icon: "🌧️", label: "Rain", severity: "warning" };
-  if (code === 66 || code === 67) return { icon: "🌨️", label: "Freezing rain", severity: "warning" };
-  if (code >= 71 && code <= 77) return { icon: "❄️", label: "Snow", severity: "warning" };
-  if (code >= 80 && code <= 82) return { icon: "🌧️", label: "Rain showers", severity: "warning" };
-  if (code >= 85 || code === 86) return { icon: "🌨️", label: "Snow showers", severity: "warning" };
-  if (code >= 95 && code <= 99) return { icon: "⛈️", label: "Thunderstorm", severity: "warning" };
+  if (code === 0) return { icon: "☀️", label: "Onbewolkt", severity: "clear" };
+  if (code === 1) return { icon: "🌤️", label: "Licht bewolkt", severity: "clear" };
+  if (code === 2) return { icon: "⛅", label: "Half bewolkt", severity: "clear" };
+  if (code === 3) return { icon: "☁️", label: "Bewolkt", severity: "clear" };
+  if (code === 45 || code === 48) return { icon: "🌫️", label: "Mist", severity: "caution" };
+  if (code >= 51 && code <= 55) return { icon: "🌦️", label: "Motregen", severity: "caution" };
+  if (code === 56 || code === 57) return { icon: "🌨️", label: "Aanvriezende motregen", severity: "warning" };
+  if (code >= 61 && code <= 65) return { icon: "🌧️", label: "Regen", severity: "warning" };
+  if (code === 66 || code === 67) return { icon: "🌨️", label: "IJzel", severity: "warning" };
+  if (code >= 71 && code <= 77) return { icon: "❄️", label: "Sneeuw", severity: "warning" };
+  if (code >= 80 && code <= 82) return { icon: "🌧️", label: "Regenbuien", severity: "warning" };
+  if (code === 85 || code === 86) return { icon: "🌨️", label: "Sneeuwbuien", severity: "warning" };
+  if (code >= 95 && code <= 99) return { icon: "⛈️", label: "Onweer", severity: "warning" };
 
-  return { icon: "🌡️", label: "Unknown", severity: "clear" };
+  return { icon: "🌡️", label: "Onbekend", severity: "clear" };
 }
 
 /**
@@ -143,39 +143,39 @@ export function assessDrivingHazards(weather) {
 
   // Temperature: deep freeze (red) vs around freezing (orange)
   if (temperatureC <= -3) {
-    warningReasons.push("Severe freeze / ice risk");
+    warningReasons.push("Strenge vorst / gladheid");
   } else if (temperatureC <= 3) {
     cautionReasons.push(
-      temperatureC <= 0 ? "Freezing (≤ 0°C)" : "Near freezing"
+      temperatureC <= 0 ? "Vorst (≤ 0°C)" : "Rond het vriespunt"
     );
   }
 
   // Visibility & fog: dense fog < 0.5 km or rime fog (red) vs fog / < 5 km (orange)
   if (weatherCode === 48 || (visibilityKm !== null && visibilityKm < 0.5)) {
-    warningReasons.push("Dense fog (< 0.5 km)");
+    warningReasons.push("Dichte mist (< 0,5 km)");
   } else if (weatherCode === 45 || (visibilityKm !== null && visibilityKm < 5)) {
-    cautionReasons.push(weatherCode === 45 ? "Fog" : "Reduced visibility");
+    cautionReasons.push(weatherCode === 45 ? "Mist" : "Beperkt zicht");
   }
 
   // Precipitation & storms: severe (red) vs light–moderate (orange)
   if (weatherCode === 65 || weatherCode === 82) {
-    warningReasons.push("Heavy rain");
+    warningReasons.push("Zware regen");
   } else if (
     (weatherCode >= 56 && weatherCode <= 57) ||
     (weatherCode >= 66 && weatherCode <= 67)
   ) {
-    warningReasons.push("Freezing rain");
+    warningReasons.push("IJzel");
   } else if (weatherCode === 75 || weatherCode === 86) {
-    warningReasons.push("Heavy snow");
+    warningReasons.push("Zware sneeuwval");
   } else if (weatherCode >= 95 && weatherCode <= 99) {
-    warningReasons.push("Thunderstorm");
+    warningReasons.push("Onweer");
   } else if (
     weatherCode === 71 ||
     weatherCode === 73 ||
     weatherCode === 77 ||
     weatherCode === 85
   ) {
-    cautionReasons.push("Light / moderate snow");
+    cautionReasons.push("Lichte / matige sneeuw");
   } else if (
     (weatherCode >= 51 && weatherCode <= 55) ||
     weatherCode === 61 ||
@@ -183,14 +183,14 @@ export function assessDrivingHazards(weather) {
     weatherCode === 80 ||
     weatherCode === 81
   ) {
-    cautionReasons.push("Rain / drizzle");
+    cautionReasons.push("Regen / motregen");
   }
 
   // Wind gusts
   if (windGustsKmh !== null && windGustsKmh >= 75) {
-    warningReasons.push("Severe wind gusts");
+    warningReasons.push("Zware windstoten");
   } else if (windGustsKmh !== null && windGustsKmh >= 50) {
-    cautionReasons.push("Strong wind gusts");
+    cautionReasons.push("Krachtige windstoten");
   }
 
   if (warningReasons.length > 0) {

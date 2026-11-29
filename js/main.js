@@ -196,15 +196,15 @@ swapBtn.addEventListener("click", () => {
 });
 
 /**
- * Format meters as kilometers with one decimal place (e.g., "1,654.2 km").
+ * Format meters as kilometers with one decimal place (e.g., "1.654,2 km").
  */
 function formatDistance(meters) {
   const km = meters / 1000;
-  return `${km.toLocaleString(undefined, { maximumFractionDigits: 1 })} km`;
+  return `${km.toLocaleString("nl-NL", { maximumFractionDigits: 1 })} km`;
 }
 
 /**
- * Format seconds as "Xh Ym" (e.g., "16h 25m").
+ * Format seconds as "Xu Ym" (e.g., "16u 25m").
  */
 function formatDuration(seconds) {
   const totalMinutes = Math.round(seconds / 60);
@@ -214,14 +214,14 @@ function formatDuration(seconds) {
   if (hours === 0) {
     return `${minutes}m`;
   }
-  return `${hours}h ${minutes}m`;
+  return `${hours}u ${minutes}m`;
 }
 
 /**
- * Format a Date for the departure/arrival readout (e.g., "Mon 08:30").
+ * Format a Date for the departure/arrival readout (e.g., "ma 08:30").
  */
 function formatDateTime(date) {
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString("nl-NL", {
     weekday: "short",
     hour: "2-digit",
     minute: "2-digit",
@@ -229,15 +229,15 @@ function formatDateTime(date) {
 }
 
 /**
- * Format a slider offset in hours into a friendly badge (e.g., "Now", "+5h", "+2d 4h").
+ * Format a slider offset in hours into a friendly badge (e.g., "Nu", "+5u", "+2d 4u").
  */
 function formatOffset(hours) {
-  if (hours === 0) return "Now";
+  if (hours === 0) return "Nu";
   const days = Math.floor(hours / 24);
   const remHours = hours % 24;
-  if (days === 0) return `+${remHours}h`;
+  if (days === 0) return `+${remHours}u`;
   if (remHours === 0) return `+${days}d`;
-  return `+${days}d ${remHours}h`;
+  return `+${days}d ${remHours}u`;
 }
 
 function setStatus(message, isError = false) {
@@ -247,7 +247,7 @@ function setStatus(message, isError = false) {
 
 function setLoading(isLoading) {
   planBtn.disabled = isLoading;
-  planBtn.textContent = isLoading ? "Planning..." : "Plan Route";
+  planBtn.textContent = isLoading ? "Plannen..." : "Plan route";
 }
 
 /**
@@ -314,8 +314,8 @@ function updateWeatherForOffset(offsetHours) {
     } else {
       const prefix =
         highestSeverity === "warning"
-          ? "⚠️ Route Warnings:"
-          : "⚡ Route Caution:";
+          ? "⚠️ Waarschuwingen op de route:"
+          : "⚡ Let op langs de route:";
       hazardBannerEl.textContent = `${prefix} ${Array.from(uniqueReasons).join(" · ")}`;
       hazardBannerEl.className = `hazard-banner hazard-banner--${highestSeverity}`;
       hazardBannerEl.hidden = false;
@@ -339,7 +339,7 @@ routeForm.addEventListener("submit", async (event) => {
   const endQuery = endInput.value.trim();
 
   if (!startQuery || !endQuery) {
-    setStatus("Please enter both a Start city and a Destination city.", true);
+    setStatus("Vul zowel een vertrekpunt als een bestemming in.", true);
     return;
   }
 
@@ -347,7 +347,7 @@ routeForm.addEventListener("submit", async (event) => {
   endAutocomplete.closeList();
 
   setLoading(true);
-  setStatus("Looking up cities and calculating driving route...");
+  setStatus("Plaatsen opzoeken en autoroute berekenen...");
   summaryContainer.hidden = true;
   weatherHighlightsEl.hidden = true;
   hazardBannerEl.hidden = true;
@@ -374,7 +374,7 @@ routeForm.addEventListener("submit", async (event) => {
     summaryContainer.hidden = false;
 
     // Sample waypoints and download their full 7-day hourly forecasts once
-    setStatus("Fetching 7-day weather forecast along the route...");
+    setStatus("7-daagse weersverwachting langs de route ophalen...");
     const baseTime = new Date();
     const waypoints = sampleRouteWaypoints(
       route.coordinates,
@@ -396,19 +396,19 @@ routeForm.addEventListener("submit", async (event) => {
       updateWeatherForOffset(0);
 
       setStatus(
-        `Loaded 7-day forecast for ${waypoints.length} waypoints. Drag the slider to compare departure times.`
+        `7-daagse verwachting geladen voor ${waypoints.length} punten. Sleep de schuifregelaar om vertrektijden te vergelijken.`
       );
     } catch (weatherError) {
       // Keep the route visible even if the weather API fails
       console.error("Weather fetch failed:", weatherError);
       setStatus(
-        `Route planned, but weather could not be loaded: ${weatherError.message}`,
+        `Route gepland, maar het weer kon niet worden geladen: ${weatherError.message}`,
         true
       );
     }
   } catch (error) {
     console.error("Route planning failed:", error);
-    setStatus(error.message || "Something went wrong while planning the route.", true);
+    setStatus(error.message || "Er is iets misgegaan bij het plannen van de route.", true);
   } finally {
     setLoading(false);
   }

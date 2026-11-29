@@ -31,7 +31,7 @@ export async function searchPlaceSuggestions(query, signal) {
   });
 
   if (!response.ok) {
-    throw new Error(`Autocomplete service returned HTTP ${response.status}.`);
+    throw new Error(`Automatisch aanvullen gaf HTTP ${response.status} terug.`);
   }
 
   const data = await response.json();
@@ -78,7 +78,7 @@ export async function searchPlaceSuggestions(query, signal) {
 export async function geocodePlace(query) {
   const trimmed = query.trim();
   if (!trimmed) {
-    throw new Error("Please enter a valid place name.");
+    throw new Error("Vul een geldige plaatsnaam in.");
   }
 
   const params = new URLSearchParams({
@@ -96,20 +96,20 @@ export async function geocodePlace(query) {
     });
   } catch (networkError) {
     throw new Error(
-      `Network error while looking up "${trimmed}". Check your internet connection.`
+      `Netwerkfout bij het zoeken naar "${trimmed}". Controleer je internetverbinding.`
     );
   }
 
   if (!response.ok) {
     throw new Error(
-      `Geocoding service returned HTTP ${response.status} for "${trimmed}".`
+      `Locatieservice gaf HTTP ${response.status} terug voor "${trimmed}".`
     );
   }
 
   const results = await response.json();
   if (!Array.isArray(results) || results.length === 0) {
     throw new Error(
-      `Could not find "${trimmed}". Try adding a country (e.g., "Rotterdam, Netherlands").`
+      `Kon "${trimmed}" niet vinden. Probeer een land toe te voegen (bijv. "Rotterdam, Nederland").`
     );
   }
 
@@ -145,18 +145,18 @@ export async function fetchRoute(startCoords, endCoords) {
     response = await fetch(url);
   } catch (networkError) {
     throw new Error(
-      "Network error while fetching the driving route. Please try again."
+      "Netwerkfout bij het ophalen van de autoroute. Probeer het opnieuw."
     );
   }
 
   if (!response.ok) {
-    throw new Error(`Routing service returned HTTP ${response.status}.`);
+    throw new Error(`Routeservice gaf HTTP ${response.status} terug.`);
   }
 
   const data = await response.json();
   if (data.code !== "Ok" || !data.routes || data.routes.length === 0) {
     throw new Error(
-      "No driving route could be found between these two locations."
+      "Geen autoroute gevonden tussen deze twee locaties."
     );
   }
 
@@ -231,12 +231,12 @@ export async function fetchForecastForWaypoints(waypoints) {
     response = await fetch(`${OPEN_METEO_BASE_URL}?${params.toString()}`);
   } catch (networkError) {
     throw new Error(
-      "Network error while fetching weather data from Open-Meteo."
+      "Netwerkfout bij het ophalen van weergegevens via Open-Meteo."
     );
   }
 
   if (!response.ok) {
-    throw new Error(`Weather service returned HTTP ${response.status}.`);
+    throw new Error(`Weerservice gaf HTTP ${response.status} terug.`);
   }
 
   const data = await response.json();

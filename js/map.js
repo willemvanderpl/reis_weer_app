@@ -53,21 +53,21 @@ export function renderRoute(start, end, geoJsonCoords) {
   }).addTo(routeLayerGroup);
 
   L.marker([start.lat, start.lon])
-    .bindPopup(`<strong>Start</strong><br>${start.displayName}`)
+    .bindPopup(`<strong>Vertrekpunt</strong><br>${start.displayName}`)
     .addTo(routeLayerGroup);
 
   L.marker([end.lat, end.lon])
-    .bindPopup(`<strong>Destination</strong><br>${end.displayName}`)
+    .bindPopup(`<strong>Bestemming</strong><br>${end.displayName}`)
     .addTo(routeLayerGroup);
 
   mapInstance.fitBounds(routeLine.getBounds(), { padding: [40, 40] });
 }
 
 /**
- * Format a Date into a concise local ETA label (e.g., "Sun 16:30").
+ * Format a Date into a concise local ETA label (e.g., "zo 16:30").
  */
 function formatEta(date) {
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString("nl-NL", {
     weekday: "short",
     hour: "2-digit",
     minute: "2-digit",
@@ -110,15 +110,15 @@ export function renderWeatherMarkers(weatherWaypoints) {
     });
 
     const title = point.isStart
-      ? "Start"
+      ? "Vertrekpunt"
       : point.isEnd
-        ? "Destination"
-        : `At ${Math.round(point.distanceFromStartKm).toLocaleString()} km`;
+        ? "Bestemming"
+        : `Op ${Math.round(point.distanceFromStartKm).toLocaleString("nl-NL")} km`;
 
     const visibilityText =
       visibilityKm !== null ? `${visibilityKm.toFixed(1)} km` : "—";
     const gustsText =
-      windGustsKmh !== null ? ` (gusts ${Math.round(windGustsKmh)} km/h)` : "";
+      windGustsKmh !== null ? ` (windstoten ${Math.round(windGustsKmh)} km/u)` : "";
     const hazardBlock =
       reasons.length > 0
         ? `<div class="weather-popup-hazards weather-popup-hazards--${severity}">⚠️ ${reasons.join(" · ")}</div>`
@@ -127,14 +127,14 @@ export function renderWeatherMarkers(weatherWaypoints) {
     const popupHtml = `
       <div class="weather-popup">
         <div class="weather-popup-title">${title}</div>
-        <div class="weather-popup-eta">ETA: ${formatEta(point.eta)}</div>
+        <div class="weather-popup-eta">Verwachte tijd: ${formatEta(point.eta)}</div>
         <div class="weather-popup-condition">${icon} ${label}</div>
         ${hazardBlock}
         <ul class="weather-popup-stats">
           <li><strong>Temp:</strong> ${temperatureC.toFixed(1)}°C</li>
-          <li><strong>Rain chance:</strong> ${precipProb ?? "—"}%</li>
-          <li><strong>Visibility:</strong> ${visibilityText}</li>
-          <li><strong>Wind:</strong> ${Math.round(windSpeedKmh)} km/h${gustsText}</li>
+          <li><strong>Kans op regen:</strong> ${precipProb ?? "—"}%</li>
+          <li><strong>Zicht:</strong> ${visibilityText}</li>
+          <li><strong>Wind:</strong> ${Math.round(windSpeedKmh)} km/u${gustsText}</li>
         </ul>
       </div>
     `;
