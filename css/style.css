@@ -1,54 +1,54 @@
 /* ==========================================================================
-   Dark-First Cockpit Theme Variables
+   Marseille Midnight Teal & Warm Peach Theme Variables
    Shared palette with connectenzo.nl
    ========================================================================== */
 :root,
 [data-theme="dark"] {
-  --bg: #131b2c;
-  --glass-bg: rgba(23, 33, 52, 0.84);
-  --glass-solid: #1b273d;
-  --input-bg: rgba(31, 44, 68, 0.88);
-  --stat-bg: rgba(45, 61, 90, 0.55);
-  --text: #f1f5f9;
-  --text-muted: #a8b7cc;
-  --border: rgba(148, 163, 184, 0.22);
-  --border-strong: rgba(56, 189, 248, 0.55);
-  --accent: #38bdf8;
-  --accent-strong: #2563eb;
-  --accent-glow: rgba(56, 189, 248, 0.28);
-  --shadow-hud: 0 14px 36px rgba(0, 0, 0, 0.42);
-  --badge-bg: rgba(24, 35, 56, 0.94);
-  --badge-text: #f8fafc;
-  --popup-bg: #1b273d;
-  --popup-border: rgba(148, 163, 184, 0.25);
-  --slider-track: rgba(148, 163, 184, 0.3);
-  --caution-bg: rgba(249, 115, 22, 0.18);
-  --caution-border: #f97316;
-  --caution-text: #fdba74;
-  --warning-bg: rgba(239, 68, 68, 0.2);
-  --warning-border: #ef4444;
-  --warning-text: #fca5a5;
+  --bg: #071a29;
+  --glass-bg: rgba(9, 32, 49, 0.84);
+  --glass-solid: #0c2b42;
+  --input-bg: rgba(12, 43, 66, 0.88);
+  --stat-bg: rgba(16, 56, 84, 0.62);
+  --text: #f7fafc;
+  --text-muted: #98bccf;
+  --border: rgba(79, 195, 218, 0.22);
+  --border-strong: rgba(255, 176, 124, 0.6);
+  --accent: #ffb07c;
+  --accent-strong: #f97a52;
+  --accent-glow: rgba(255, 159, 104, 0.32);
+  --shadow-hud: 0 16px 40px rgba(2, 12, 20, 0.55);
+  --badge-bg: rgba(9, 34, 52, 0.94);
+  --badge-text: #fff7f0;
+  --popup-bg: #0c2b42;
+  --popup-border: rgba(79, 195, 218, 0.28);
+  --slider-track: rgba(125, 185, 208, 0.3);
+  --caution-bg: rgba(251, 146, 60, 0.2);
+  --caution-border: #fb923c;
+  --caution-text: #fed7aa;
+  --warning-bg: rgba(244, 63, 94, 0.22);
+  --warning-border: #f43f5e;
+  --warning-text: #fecdd3;
 }
 
 [data-theme="light"] {
-  --bg: #dbe3ee;
-  --glass-bg: rgba(232, 238, 246, 0.88);
-  --glass-solid: #e4ebf4;
-  --input-bg: rgba(243, 246, 251, 0.92);
-  --stat-bg: rgba(214, 223, 236, 0.78);
-  --text: #0f172a;
-  --text-muted: #475569;
-  --border: rgba(15, 23, 42, 0.14);
-  --border-strong: rgba(37, 99, 235, 0.5);
-  --accent: #0284c7;
-  --accent-strong: #2563eb;
-  --accent-glow: rgba(37, 99, 235, 0.2);
-  --shadow-hud: 0 12px 30px rgba(15, 23, 42, 0.16);
-  --badge-bg: rgba(238, 243, 249, 0.96);
-  --badge-text: #0f172a;
-  --popup-bg: #e7edf6;
-  --popup-border: rgba(15, 23, 42, 0.15);
-  --slider-track: rgba(15, 23, 42, 0.18);
+  --bg: #e8e2d8;
+  --glass-bg: rgba(247, 243, 236, 0.88);
+  --glass-solid: #f5efe6;
+  --input-bg: rgba(255, 252, 247, 0.94);
+  --stat-bg: rgba(226, 219, 208, 0.72);
+  --text: #0b2436;
+  --text-muted: #3b5d72;
+  --border: rgba(11, 36, 54, 0.14);
+  --border-strong: rgba(15, 118, 140, 0.5);
+  --accent: #0f768c;
+  --accent-strong: #e06d44;
+  --accent-glow: rgba(224, 109, 68, 0.24);
+  --shadow-hud: 0 12px 30px rgba(11, 36, 54, 0.16);
+  --badge-bg: rgba(248, 244, 238, 0.96);
+  --badge-text: #0b2436;
+  --popup-bg: #f5efe6;
+  --popup-border: rgba(11, 36, 54, 0.16);
+  --slider-track: rgba(11, 36, 54, 0.18);
   --caution-bg: #ffedd5;
   --caution-border: #ea580c;
   --caution-text: #9a3412;
@@ -94,18 +94,18 @@ body {
 }
 
 /*
-  Keep keyless OpenStreetMap tiles un-inverted so oceans stay crisp light blue
-  in both themes, while gently dimming the map in dark mode so the dark glass
-  HUD panels and glowing cyan route pop cleanly.
+  Marseille Midnight Teal map styling on keyless OpenStreetMap tiles:
+  rotates water into rich petrol-teal and land into deep midnight navy while
+  leaving the warm peach route line, pins, and weather pills untouched.
 */
 :root .leaflet-tile-pane,
 [data-theme="dark"] .leaflet-tile-pane {
-  filter: brightness(88%) contrast(102%) saturate(95%);
+  filter: invert(92%) hue-rotate(192deg) saturate(145%) brightness(90%) contrast(96%);
   transition: filter 0.25s ease;
 }
 
 [data-theme="light"] .leaflet-tile-pane {
-  filter: brightness(96%) contrast(98%) saturate(95%);
+  filter: sepia(12%) brightness(96%) contrast(98%) saturate(95%);
   transition: filter 0.25s ease;
 }
 
@@ -155,8 +155,8 @@ body {
   border-radius: 10px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(37, 99, 235, 0.25));
-  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: linear-gradient(135deg, rgba(255, 176, 124, 0.22), rgba(15, 118, 140, 0.35));
+  border: 1px solid rgba(255, 176, 124, 0.42);
   color: var(--accent);
 }
 
@@ -266,8 +266,8 @@ body {
 }
 
 .pin-dot--end {
-  background: #f43f5e;
-  box-shadow: 0 0 8px rgba(244, 63, 94, 0.75);
+  background: #ff9f68;
+  box-shadow: 0 0 8px rgba(255, 159, 104, 0.8);
 }
 
 .input-group input {
@@ -679,13 +679,13 @@ body {
 }
 
 .route-pin--start {
-  background: #38bdf8;
-  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.35), 0 4px 12px rgba(0, 0, 0, 0.45);
+  background: #22d3ee;
+  box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.35), 0 4px 12px rgba(0, 0, 0, 0.45);
 }
 
 .route-pin--end {
-  background: #f43f5e;
-  box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.35), 0 4px 12px rgba(0, 0, 0, 0.45);
+  background: #ff9f68;
+  box-shadow: 0 0 0 4px rgba(255, 159, 104, 0.4), 0 4px 12px rgba(0, 0, 0, 0.45);
 }
 
 .weather-badge {

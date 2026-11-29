@@ -68,19 +68,19 @@ export function renderRoute(start, end, geoJsonCoords) {
   // GeoJSON (from OSRM) stores points as [lon, lat], whereas Leaflet expects [lat, lon].
   const leafletLatLngs = geoJsonCoords.map(([lon, lat]) => [lat, lon]);
 
-  // Outer glow halo beneath the main route line for cockpit legibility on dark tiles
+  // Outer warm peach glow halo beneath the main route line (Marseille palette)
   L.polyline(leafletLatLngs, {
-    color: "#38bdf8",
-    weight: 11,
-    opacity: 0.25,
+    color: "#ffb07c",
+    weight: 12,
+    opacity: 0.3,
     lineCap: "round",
     lineJoin: "round",
   }).addTo(routeLayerGroup);
 
   const routeLine = L.polyline(leafletLatLngs, {
-    color: "#38bdf8",
+    color: "#ff945c",
     weight: 4.5,
-    opacity: 0.95,
+    opacity: 0.96,
     lineCap: "round",
     lineJoin: "round",
   }).addTo(routeLayerGroup);
