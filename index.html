@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Route-Weather Planner</title>
+
+  <!-- Leaflet CSS (map tiles, markers, controls) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="control-bar">
+    <div class="brand">
+      <h1>Route-Weather Planner</h1>
+    </div>
+
+    <form id="route-form" class="route-form" novalidate>
+      <div class="input-group">
+        <label for="start-input">Start</label>
+        <input
+          id="start-input"
+          name="start"
+          type="text"
+          placeholder="e.g., Delft, Netherlands"
+          autocomplete="off"
+          required
+        />
+        <ul id="start-suggestions" class="suggestions-list" role="listbox" hidden></ul>
+      </div>
+
+      <button
+        id="swap-btn"
+        type="button"
+        title="Swap start and destination"
+        aria-label="Swap start and destination"
+      >
+        ⇄
+      </button>
+
+      <div class="input-group">
+        <label for="end-input">Destination</label>
+        <input
+          id="end-input"
+          name="end"
+          type="text"
+          placeholder="e.g., Barcelona, Spain"
+          autocomplete="off"
+          required
+        />
+        <ul id="end-suggestions" class="suggestions-list" role="listbox" hidden></ul>
+      </div>
+
+      <button id="plan-btn" type="submit">Plan Route</button>
+    </form>
+
+    <div class="info-row">
+      <div id="route-summary" class="route-summary" hidden>
+        <span class="summary-item">
+          <strong>Distance:</strong> <span id="summary-distance">—</span>
+        </span>
+        <span class="summary-item">
+          <strong>Est. Drive Time:</strong> <span id="summary-duration">—</span>
+        </span>
+        <span id="weather-highlights" class="summary-item" hidden>
+          <strong>Temp:</strong> <span id="summary-temp-range">—</span>
+          &nbsp;|&nbsp;
+          <strong>Max Rain:</strong> <span id="summary-max-rain">—</span>
+        </span>
+      </div>
+
+      <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
+    </div>
+
+    <div id="hazard-banner" class="hazard-banner" role="alert" hidden></div>
+
+    <div id="time-controls" class="time-controls" hidden>
+      <div class="time-header">
+        <label for="departure-slider" class="time-label">
+          <strong>Departure:</strong> <span id="depart-time-label">—</span>
+          <span class="time-arrow">→</span>
+          <strong>Arrival:</strong> <span id="arrive-time-label">—</span>
+        </label>
+        <span id="offset-label" class="offset-badge">Now</span>
+      </div>
+      <div class="time-slider-row">
+        <input
+          id="departure-slider"
+          type="range"
+          min="0"
+          max="120"
+          step="1"
+          value="0"
+          aria-label="Shift departure time in hours"
+        />
+        <button id="reset-time-btn" type="button" disabled>Reset to Now</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="map-wrapper">
+    <div id="map" aria-label="Interactive route map"></div>
+  </main>
+
+  <!-- Leaflet JS exposes the global `L` object before our ES module runs -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

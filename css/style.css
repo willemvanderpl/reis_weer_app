@@ -1,0 +1,393 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #1f2937;
+  background-color: #f8fafc;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.control-bar {
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.85rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  z-index: 1000;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.route-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.input-group {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 200px;
+}
+
+#swap-btn {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 1rem;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+#swap-btn:hover {
+  background: #e2e8f0;
+  border-color: #94a3b8;
+}
+
+/* Autocomplete dropdown menu */
+.suggestions-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+  z-index: 1200;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.suggestion-item {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9rem;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.suggestion-item:hover,
+.suggestion-item.active {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.input-group label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.input-group input {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  color: #0f172a;
+  background: #ffffff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+#plan-btn {
+  padding: 0.6rem 1.25rem;
+  border: none;
+  border-radius: 6px;
+  background-color: #2563eb;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+#plan-btn:hover:not(:disabled) {
+  background-color: #1d4ed8;
+}
+
+#plan-btn:disabled {
+  background-color: #93c5fd;
+  cursor: not-allowed;
+}
+
+.info-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  min-height: 1.4rem;
+}
+
+.route-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  font-size: 0.92rem;
+  color: #0f172a;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  padding: 0.35rem 0.75rem;
+}
+
+.status-message {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #475569;
+}
+
+.status-message.error {
+  color: #b91c1c;
+  font-weight: 500;
+}
+
+/* Live driving hazard alert banner */
+.hazard-banner {
+  padding: 0.45rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.hazard-banner--caution {
+  background: #ffedd5;
+  color: #9a3412;
+  border: 1px solid #f97316;
+}
+
+.hazard-banner--warning {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #dc2626;
+}
+
+/* Phase 3: Departure time slider controls */
+.time-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.time-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  color: #0f172a;
+}
+
+.time-arrow {
+  margin: 0 0.35rem;
+  color: #64748b;
+}
+
+.offset-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #1d4ed8;
+  background: #dbeafe;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+}
+
+.time-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+#departure-slider {
+  flex: 1;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+
+#reset-time-btn {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+#reset-time-btn:hover:not(:disabled) {
+  background: #e2e8f0;
+  border-color: #94a3b8;
+}
+
+#reset-time-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.map-wrapper {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+}
+
+#map {
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 640px) {
+  .control-bar {
+    padding: 0.75rem;
+  }
+
+  #plan-btn {
+    width: 100%;
+  }
+}
+
+/* Weather pill badges placed along the route */
+.weather-badge-wrapper {
+  background: transparent;
+  border: none;
+}
+
+.weather-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.5rem;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1.5px solid #2563eb;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+  transform: translate(-50%, -50%);
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.weather-badge:hover {
+  background: #eff6ff;
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+.weather-badge--caution {
+  border: 2px solid #ea580c;
+  background: #fed7aa;
+  color: #9a3412;
+}
+
+.weather-badge--caution:hover {
+  background: #fdba74;
+}
+
+.weather-badge--warning {
+  border: 2px solid #dc2626;
+  background: #fecaca;
+  color: #991b1b;
+}
+
+.weather-badge--warning:hover {
+  background: #fca5a5;
+}
+
+.weather-popup-hazards {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.25rem 0.45rem;
+  border-radius: 4px;
+  margin-bottom: 0.4rem;
+}
+
+.weather-popup-hazards--caution {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.weather-popup-hazards--warning {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.weather-icon {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+/* Detailed weather popup styling */
+.weather-popup {
+  font-size: 0.88rem;
+  line-height: 1.4;
+  min-width: 150px;
+}
+
+.weather-popup-title {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.weather-popup-eta {
+  font-size: 0.8rem;
+  color: #475569;
+  margin-bottom: 0.35rem;
+}
+
+.weather-popup-condition {
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.weather-popup-stats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 0.35rem;
+}
+
+.weather-popup-stats li {
+  margin: 0.1rem 0;
+}
