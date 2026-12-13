@@ -1,7 +1,10 @@
+import { haversineKm } from "./waypoints.js?v=8";
+
 const NOMINATIM_BASE_URL = "https://nominatim.openstreetmap.org/search";
 const PHOTON_BASE_URL = "https://photon.komoot.io/api";
 const OSRM_BASE_URL = "https://router.project-osrm.org/route/v1/driving";
 const OPEN_METEO_BASE_URL = "https://api.open-meteo.com/v1/forecast";
+const MAX_SNAP_DISTANCE_KM = 50;
 
 /**
  * Fetch typo-tolerant autocomplete suggestions from Photon (OpenStreetMap-based).
@@ -137,8 +140,9 @@ export async function geocodePlace(query) {
  */
 export async function fetchRoute(startCoords, endCoords) {
   // OSRM expects "lon,lat;lon,lat" in the path — NOT "lat,lon".
+  // steps=true gives us road refs (A2, E19, N201...) & speed limits in the same call.
   const coordPair = `${startCoords.lon},${startCoords.lat};${endCoords.lon},${endCoords.lat}`;
-  const url = `${OSRM_BASE_URL}/${coordPair}?overview=full&geometries=geojson`;
+  const url = `${OSRM_BASE_URL}/${coordPair}?overview=full&geometries=geojson&steps=true`;
 
   let response;
   try {
@@ -149,24 +153,92 @@ export async function fetchRoute(startCoords, endCoords) {
     );
   }
 
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+
+  // OSRM returns HTTP 400 with code "NoRoute" / "NoSegment" for overseas or
+  // disconnected destinations (e.g., Amsterdam → Australia).
+  if (
+    response.status === 400 ||
+    data?.code === "NoRoute" ||
+    data?.code === "NoSegment"
+  ) {
+    throw new Error(
+      "Geen directe autoroute mogelijk tussen deze locaties (ligt mogelijk overzee of buiten het wegennet)."
+    );
+  }
+
   if (!response.ok) {
     throw new Error(`Routeservice gaf HTTP ${response.status} terug.`);
   }
 
-  const data = await response.json();
-  if (data.code !== "Ok" || !data.routes || data.routes.length === 0) {
+  if (data?.code !== "Ok" || !data.routes || data.routes.length === 0) {
     throw new Error(
       "Geen autoroute gevonden tussen deze twee locaties."
     );
   }
 
   const primaryRoute = data.routes[0];
+  const coords = primaryRoute.geometry?.coordinates;
+
+  if (!Array.isArray(coords) || coords.length < 2) {
+    throw new Error("Geen geldige routelijn ontvangen van de routeservice.");
+  }
+
+  // OSRM silently snaps unreachable destinations (e.g., across an ocean) to the
+  // nearest road on the same continent. Reject routes that snap > 50 km off target.
+  const startSnapKm = haversineKm(
+    [startCoords.lon, startCoords.lat],
+    coords[0]
+  );
+  const endSnapKm = haversineKm(
+    [endCoords.lon, endCoords.lat],
+    coords[coords.length - 1]
+  );
+
+  if (startSnapKm > MAX_SNAP_DISTANCE_KM || endSnapKm > MAX_SNAP_DISTANCE_KM) {
+    throw new Error(
+      "Geen directe autoroute mogelijk tussen deze locaties (ligt mogelijk overzee of buiten het wegennet)."
+    );
+  }
+
+  // Extract lightweight road-class intervals from OSRM steps so we can distinguish
+  // salted main highways (motorways / ≥ 85 km/h) from secondary side roads.
+  const roadSegments = [];
+  let runningKm = 0;
+  const motorwayRefPattern = /\b(A|E|M|AP|Autobahn)\s?-?\d+\b/i;
+
+  for (const leg of primaryRoute.legs || []) {
+    for (const step of leg.steps || []) {
+      const distKm = (step.distance || 0) / 1000;
+      const durHours = (step.duration || 0) / 3600;
+      const avgSpeedKmh = durHours > 0 ? distKm / durHours : 0;
+      const rawRef = typeof step.ref === "string" ? step.ref : "";
+      const primaryRef = rawRef.split(";")[0].trim() || null;
+      const isMainHighway =
+        motorwayRefPattern.test(rawRef) || avgSpeedKmh >= 85;
+
+      runningKm += distKm;
+      if (distKm > 0) {
+        roadSegments.push({
+          endKm: runningKm,
+          roadRef: primaryRef,
+          isMainHighway,
+        });
+      }
+    }
+  }
 
   return {
     // Raw GeoJSON coordinates: array of [lon, lat] pairs along the road network
-    coordinates: primaryRoute.geometry.coordinates,
+    coordinates: coords,
     distanceMeters: primaryRoute.distance,
     durationSeconds: primaryRoute.duration,
+    roadSegments,
   };
 }
 
@@ -221,7 +293,7 @@ export async function fetchForecastForWaypoints(waypoints) {
     latitude: latitudes,
     longitude: longitudes,
     hourly:
-      "temperature_2m,precipitation_probability,wind_speed_10m,wind_gusts_10m,visibility,weather_code",
+      "temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m,dew_point_2m,relative_humidity_2m,visibility,weather_code",
     timezone: "UTC",
     forecast_days: "7",
   });
@@ -276,6 +348,13 @@ export function evaluateWaypointsAtDeparture(
     const hourIdx = findClosestHourIndex(hourly.time, eta);
 
     const rawVisibilityMeters = hourly.visibility?.[hourIdx];
+    const rawPrecipMm = hourly.precipitation?.[hourIdx];
+    const rawWindDir = hourly.wind_direction_10m?.[hourIdx];
+    const rawDewPoint = hourly.dew_point_2m?.[hourIdx];
+    const rawHumidity = hourly.relative_humidity_2m?.[hourIdx];
+    // Open-Meteo includes terrain altitude (meters) on every batch location for free
+    const elevationM =
+      typeof forecast?.elevation === "number" ? forecast.elevation : null;
 
     return {
       ...waypoint,
@@ -284,8 +363,13 @@ export function evaluateWaypointsAtDeparture(
         timeUtc: `${hourly.time[hourIdx]}Z`,
         temperatureC: hourly.temperature_2m[hourIdx],
         precipProb: hourly.precipitation_probability[hourIdx],
+        precipMm: typeof rawPrecipMm === "number" ? rawPrecipMm : null,
         windSpeedKmh: hourly.wind_speed_10m[hourIdx],
         windGustsKmh: hourly.wind_gusts_10m?.[hourIdx] ?? null,
+        windDirDeg: typeof rawWindDir === "number" ? rawWindDir : null,
+        dewPointC: typeof rawDewPoint === "number" ? rawDewPoint : null,
+        humidityPct: typeof rawHumidity === "number" ? rawHumidity : null,
+        elevationM,
         // Open-Meteo returns visibility in meters; convert to km for readability
         visibilityKm:
           typeof rawVisibilityMeters === "number"

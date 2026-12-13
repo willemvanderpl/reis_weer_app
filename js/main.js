@@ -4,14 +4,21 @@ import {
   fetchRoute,
   fetchForecastForWaypoints,
   evaluateWaypointsAtDeparture,
-} from "./api.js";
+} from "./api.js?v=8";
 import {
   initMap,
   setMapTheme,
   renderRoute,
+  renderRouteSegments,
   renderWeatherMarkers,
-} from "./map.js";
-import { sampleRouteWaypoints, assessDrivingHazards } from "./waypoints.js";
+} from "./map.js?v=8";
+import {
+  sampleRouteWaypoints,
+  selectVisibleWaypoints,
+  assessDrivingHazards,
+  computeEffectiveDurationSeconds,
+  SEVERITY_RANK,
+} from "./waypoints.js?v=8";
 
 const routeForm = document.getElementById("route-form");
 const startInput = document.getElementById("start-input");
@@ -35,6 +42,7 @@ const departTimeLabel = document.getElementById("depart-time-label");
 const arriveTimeLabel = document.getElementById("arrive-time-label");
 const offsetLabel = document.getElementById("offset-label");
 const resetTimeBtn = document.getElementById("reset-time-btn");
+const breaksToggle = document.getElementById("breaks-toggle");
 
 const themeToggleBtn = document.getElementById("theme-toggle");
 const themeLabelEl = themeToggleBtn?.querySelector(".theme-label");
@@ -92,13 +100,18 @@ hudCollapseBtn?.addEventListener("click", () => {
  * @param {(place: { lat: number, lon: number, label: string, displayName: string }) => void} onSelect
  * @param {() => void} onClear
  */
-function attachAutocomplete(inputEl, listEl, onSelect, onClear) {
+function attachAutocomplete(inputEl, listEl, onSelect, onClear, onFocus) {
   let debounceTimer = null;
   let activeController = null;
   let currentItems = [];
   let activeIndex = -1;
 
   function closeList() {
+    clearTimeout(debounceTimer);
+    if (activeController) {
+      activeController.abort();
+      activeController = null;
+    }
     listEl.hidden = true;
     listEl.innerHTML = "";
     currentItems = [];
@@ -168,6 +181,8 @@ function attachAutocomplete(inputEl, listEl, onSelect, onClear) {
           query,
           activeController.signal
         );
+        // Never open a dropdown if the user already moved focus to another field
+        if (document.activeElement !== inputEl) return;
         renderSuggestions(suggestions);
       } catch (err) {
         // Ignore expected AbortErrors when a newer keystroke cancels an older request
@@ -199,6 +214,10 @@ function attachAutocomplete(inputEl, listEl, onSelect, onClear) {
     }
   });
 
+  inputEl.addEventListener("focus", () => {
+    if (onFocus) onFocus();
+  });
+
   inputEl.addEventListener("blur", () => {
     closeList();
   });
@@ -214,6 +233,9 @@ const startAutocomplete = attachAutocomplete(
   },
   () => {
     selectedStart = null;
+  },
+  () => {
+    endAutocomplete.closeList();
   }
 );
 
@@ -225,8 +247,19 @@ const endAutocomplete = attachAutocomplete(
   },
   () => {
     selectedEnd = null;
+  },
+  () => {
+    startAutocomplete.closeList();
   }
 );
+
+// Close open autocomplete menus when clicking anywhere outside the input fields (e.g., on the map)
+document.addEventListener("mousedown", (event) => {
+  if (!event.target.closest(".input-group")) {
+    startAutocomplete.closeList();
+    endAutocomplete.closeList();
+  }
+});
 
 swapBtn.addEventListener("click", () => {
   const tempText = startInput.value;
@@ -294,35 +327,268 @@ function setLoading(isLoading) {
 }
 
 /**
+ * Keep the browser URL in sync with the active route, departure offset, and
+ * break-adjusted ETA preference so trips can be bookmarked or shared cleanly.
+ */
+function syncUrlParams(fromQuery, toQuery, offsetHours = 0, includeBreaks = false) {
+  const params = new URLSearchParams();
+  if (fromQuery) params.set("from", fromQuery);
+  if (toQuery) params.set("to", toQuery);
+  if (offsetHours > 0) params.set("offset", String(offsetHours));
+  if (includeBreaks) params.set("breaks", "1");
+
+  const query = params.toString();
+  const nextUrl = query
+    ? `${window.location.pathname}?${query}`
+    : window.location.pathname;
+  window.history.replaceState(null, "", nextUrl);
+}
+
+const SLIDER_COLORS = {
+  clear: "#22c55e",
+  notice: "#fde047",
+  caution: "#f97316",
+  warning: "#ef4444",
+};
+
+/**
+ * Scan all 0..120 departure hours locally (~5–10 ms pure math, 0 API calls)
+ * and paint green / amber / red safety zones directly onto the slider track.
+ */
+function updateSliderSafetyTrack() {
+  if (!activeTrip) return;
+
+  const maxHours = Number(departureSlider.max) || 120;
+  const includeBreaks = Boolean(breaksToggle?.checked);
+  const effectiveDuration = computeEffectiveDurationSeconds(
+    activeTrip.drivingDurationSeconds,
+    includeBreaks
+  );
+
+  const hourSeverities = [];
+  for (let h = 0; h <= maxHours; h++) {
+    const depTime = new Date(activeTrip.baseTime.getTime() + h * 3600 * 1000);
+    const evaluated = evaluateWaypointsAtDeparture(
+      activeTrip.waypoints,
+      activeTrip.forecasts,
+      depTime,
+      effectiveDuration
+    );
+
+    let worst = "clear";
+    for (const wp of evaluated) {
+      const sev = assessDrivingHazards(wp.weather, {
+        bearingDeg: wp.bearingDeg,
+        eta: wp.eta,
+        lat: wp.lat,
+        lon: wp.lon,
+        riskSpot: wp.riskSpot,
+        isMainHighway: wp.isMainHighway,
+      }).severity;
+      if (SEVERITY_RANK[sev] > SEVERITY_RANK[worst]) {
+        worst = sev;
+        if (worst === "warning") break;
+      }
+    }
+    hourSeverities.push(worst);
+  }
+
+  // Group consecutive hours with identical severity into clean CSS gradient stops
+  const stops = [];
+  const totalSlots = hourSeverities.length;
+  let runStart = 0;
+
+  for (let i = 1; i <= totalSlots; i++) {
+    if (i === totalSlots || hourSeverities[i] !== hourSeverities[runStart]) {
+      const color = SLIDER_COLORS[hourSeverities[runStart]];
+      const startPct = ((runStart / totalSlots) * 100).toFixed(2);
+      const endPct = ((i / totalSlots) * 100).toFixed(2);
+      stops.push(`${color} ${startPct}% ${endPct}%`);
+      runStart = i;
+    }
+  }
+
+  departureSlider.style.background = `linear-gradient(to right, ${stops.join(", ")})`;
+}
+
+/**
+ * Format peak precipitation across the route, reconciling WMO precipitation codes
+ * with Open-Meteo's probability and mm/u so we never show "0%" alongside rain warnings.
+ */
+function formatRoutePrecipitation(validWeather) {
+  const maxRainProb = Math.max(...validWeather.map((w) => w.precipProb ?? 0));
+  const maxPrecipMm = Math.max(...validWeather.map((w) => w.precipMm ?? 0));
+  const hasPrecipCode = validWeather.some(
+    (w) =>
+      (w.weatherCode >= 51 && w.weatherCode <= 67) ||
+      (w.weatherCode >= 71 && w.weatherCode <= 86) ||
+      (w.weatherCode >= 95 && w.weatherCode <= 99)
+  );
+
+  if (maxPrecipMm >= 0.1 && maxRainProb > 0) {
+    return `${maxRainProb}% · ${maxPrecipMm.toLocaleString("nl-NL", { maximumFractionDigits: 1 })} mm/u`;
+  }
+  if (maxPrecipMm >= 0.1) {
+    return `${maxPrecipMm.toLocaleString("nl-NL", { maximumFractionDigits: 1 })} mm/u`;
+  }
+  if (maxRainProb > 0) {
+    return `${maxRainProb}%`;
+  }
+  if (hasPrecipCode) {
+    return "< 0,1 mm/u";
+  }
+  return "0%";
+}
+
+/**
+ * Build a concise "where" label for a waypoint inside the route hazard banner.
+ */
+function formatWaypointWhere(wp) {
+  const kmText = `${Math.round(wp.distanceFromStartKm).toLocaleString("nl-NL")} km`;
+  if (wp.riskSpot) return `${wp.riskSpot.name} (${kmText})`;
+  if (wp.isStart) return wp.nearestCity ? `Vertrekpunt (${wp.nearestCity})` : "Vertrekpunt";
+  if (wp.isEnd) return wp.nearestCity ? `Bestemming (${wp.nearestCity})` : "Bestemming";
+  if (wp.nearestCity) return `Nabij ${wp.nearestCity} (${kmText})`;
+  return `Op ${kmText}`;
+}
+
+/**
+ * Render the left-hand HUD hazard banner with where & when for each alert.
+ * For Red ("warning"), every single red waypoint is listed individually so
+ * no severe pocket along the trip is ever hidden.
+ */
+function renderHazardBanner(evaluatedWaypoints) {
+  let highestSeverity = "clear";
+  const entriesBySeverity = { warning: [], caution: [], notice: [] };
+
+  for (const wp of evaluatedWaypoints) {
+    if (!wp.weather) continue;
+    const { severity, reasons } = assessDrivingHazards(wp.weather, {
+      bearingDeg: wp.bearingDeg,
+      eta: wp.eta,
+      lat: wp.lat,
+      lon: wp.lon,
+      riskSpot: wp.riskSpot,
+      isMainHighway: wp.isMainHighway,
+    });
+    if (severity === "clear") continue;
+
+    if (SEVERITY_RANK[severity] > SEVERITY_RANK[highestSeverity]) {
+      highestSeverity = severity;
+    }
+
+    entriesBySeverity[severity].push({
+      reasons: reasons.join(" · "),
+      where: formatWaypointWhere(wp),
+      when: formatDateTime(wp.eta),
+    });
+  }
+
+  if (highestSeverity === "clear") {
+    hazardBannerEl.hidden = true;
+    hazardBannerEl.innerHTML = "";
+    return;
+  }
+
+  const headerMap = {
+    notice: "💡 Ter info langs de route",
+    caution: "⚡ Wees voorzichtig langs de route",
+    warning: `⚠️ Gevaarlijk op ${entriesBySeverity.warning.length} ${entriesBySeverity.warning.length === 1 ? "punt" : "punten"}`,
+  };
+
+  // For Red: list ALL red waypoints. For Orange/Yellow: list all matching waypoints
+  // (deduplicating only back-to-back identical city+reason entries to keep it tidy).
+  const rawItems = entriesBySeverity[highestSeverity];
+  const displayItems =
+    highestSeverity === "warning"
+      ? rawItems
+      : rawItems.filter((item, idx) => {
+          if (idx === 0) return true;
+          const prev = rawItems[idx - 1];
+          return item.reasons !== prev.reasons || item.where !== prev.where;
+        });
+
+  hazardBannerEl.className = `hazard-banner hazard-banner--${highestSeverity}`;
+  hazardBannerEl.innerHTML = "";
+
+  const titleEl = document.createElement("div");
+  titleEl.className = "hazard-banner-title";
+  titleEl.textContent = headerMap[highestSeverity];
+  hazardBannerEl.appendChild(titleEl);
+
+  const listEl = document.createElement("ul");
+  listEl.className = "hazard-list";
+
+  for (const item of displayItems) {
+    const li = document.createElement("li");
+    li.className = "hazard-item";
+
+    const reasonEl = document.createElement("span");
+    reasonEl.className = "hazard-reason";
+    reasonEl.textContent = item.reasons;
+
+    const metaEl = document.createElement("span");
+    metaEl.className = "hazard-meta";
+    metaEl.textContent = `${item.where} · ${item.when}`;
+
+    li.appendChild(reasonEl);
+    li.appendChild(metaEl);
+    listEl.appendChild(li);
+  }
+
+  hazardBannerEl.appendChild(listEl);
+  hazardBannerEl.hidden = false;
+}
+
+/**
  * Recalculate waypoint ETAs & weather for a given hour offset from baseTime
  * and update the map badges + summary highlights without hitting the network.
  */
 function updateWeatherForOffset(offsetHours) {
   if (!activeTrip) return;
 
-  const { waypoints, forecasts, totalDurationSeconds, baseTime } = activeTrip;
+  const {
+    routeCoords,
+    waypoints,
+    forecasts,
+    drivingDurationSeconds,
+    baseTime,
+    startQuery,
+    endQuery,
+  } = activeTrip;
+
+  const includeBreaks = Boolean(breaksToggle?.checked);
+  const effectiveDurationSeconds = computeEffectiveDurationSeconds(
+    drivingDurationSeconds,
+    includeBreaks
+  );
+
   const departureTime = new Date(
     baseTime.getTime() + offsetHours * 3600 * 1000
   );
   const arrivalTime = new Date(
-    departureTime.getTime() + totalDurationSeconds * 1000
+    departureTime.getTime() + effectiveDurationSeconds * 1000
   );
 
   const evaluatedWaypoints = evaluateWaypointsAtDeparture(
     waypoints,
     forecasts,
     departureTime,
-    totalDurationSeconds
+    effectiveDurationSeconds
   );
 
-  renderWeatherMarkers(evaluatedWaypoints);
+  // Color every ~35 km road stretch, but only show baseline + promoted hazard pins
+  renderRouteSegments(routeCoords, evaluatedWaypoints);
+  renderWeatherMarkers(selectVisibleWaypoints(evaluatedWaypoints));
 
+  durationEl.textContent = formatDuration(effectiveDurationSeconds);
   departTimeLabel.textContent = formatDateTime(departureTime);
   arriveTimeLabel.textContent = formatDateTime(arrivalTime);
   offsetLabel.textContent = formatOffset(offsetHours);
   resetTimeBtn.disabled = offsetHours === 0;
+  syncUrlParams(startQuery, endQuery, offsetHours, includeBreaks);
 
-  // Compute live trip temperature range & peak rain chance across all waypoints
+  // Compute live trip temperature range & reconciled precipitation across all waypoints
   const validWeather = evaluatedWaypoints
     .map((wp) => wp.weather)
     .filter(Boolean);
@@ -331,38 +597,14 @@ function updateWeatherForOffset(offsetHours) {
     const temps = validWeather.map((w) => w.temperatureC);
     const minTemp = Math.round(Math.min(...temps));
     const maxTemp = Math.round(Math.max(...temps));
-    const maxRain = Math.max(...validWeather.map((w) => w.precipProb ?? 0));
 
     tempRangeEl.textContent =
       minTemp === maxTemp ? `${minTemp}°C` : `${minTemp}°C – ${maxTemp}°C`;
-    maxRainEl.textContent = `${maxRain}%`;
+    maxRainEl.textContent = formatRoutePrecipitation(validWeather);
     weatherHighlightsEl.hidden = false;
 
-    // Aggregate driving hazard alerts across the entire route for this departure time
-    let highestSeverity = "clear";
-    const uniqueReasons = new Set();
-
-    for (const weather of validWeather) {
-      const { severity, reasons } = assessDrivingHazards(weather);
-      if (severity === "warning") {
-        highestSeverity = "warning";
-      } else if (severity === "caution" && highestSeverity === "clear") {
-        highestSeverity = "caution";
-      }
-      reasons.forEach((reason) => uniqueReasons.add(reason));
-    }
-
-    if (highestSeverity === "clear") {
-      hazardBannerEl.hidden = true;
-    } else {
-      const prefix =
-        highestSeverity === "warning"
-          ? "⚠️ Waarschuwingen op de route:"
-          : "⚡ Let op langs de route:";
-      hazardBannerEl.textContent = `${prefix} ${Array.from(uniqueReasons).join(" · ")}`;
-      hazardBannerEl.className = `hazard-banner hazard-banner--${highestSeverity}`;
-      hazardBannerEl.hidden = false;
-    }
+    // Render left-hand hazard banner with where & when (listing all red spots)
+    renderHazardBanner(evaluatedWaypoints);
   }
 }
 
@@ -375,12 +617,13 @@ resetTimeBtn.addEventListener("click", () => {
   updateWeatherForOffset(0);
 });
 
-routeForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
+breaksToggle?.addEventListener("change", () => {
+  if (!activeTrip) return;
+  updateSliderSafetyTrack();
+  updateWeatherForOffset(Number(departureSlider.value));
+});
 
-  const startQuery = startInput.value.trim();
-  const endQuery = endInput.value.trim();
-
+async function planRoute(startQuery, endQuery, initialOffsetHours = 0) {
   if (!startQuery || !endQuery) {
     setStatus("Vul zowel een vertrekpunt als een bestemming in.", true);
     return;
@@ -406,40 +649,46 @@ routeForm.addEventListener("submit", async (event) => {
 
     const route = await fetchRoute(startPlace, endPlace);
 
-    // Log raw OSRM data for inspection
-    console.log("Raw OSRM route geometry coordinates ([lon, lat]):", route.coordinates);
-    console.log("Total route duration (seconds):", route.durationSeconds);
-
     renderRoute(startPlace, endPlace, route.coordinates);
 
     distanceEl.textContent = formatDistance(route.distanceMeters);
     durationEl.textContent = formatDuration(route.durationSeconds);
     summaryContainer.hidden = false;
 
-    // Sample waypoints and download their full 7-day hourly forecasts once
-    setStatus("7-daagse weersverwachting langs de route ophalen...");
+    // Sample waypoints and download their hourly forecasts once
+    setStatus("Weersverwachting langs de route ophalen...");
     const baseTime = new Date();
     const waypoints = sampleRouteWaypoints(
       route.coordinates,
       route.durationSeconds,
-      baseTime
+      baseTime,
+      route.roadSegments
     );
 
     try {
       const forecasts = await fetchForecastForWaypoints(waypoints);
+      const clampedOffset = Math.max(
+        0,
+        Math.min(Number(departureSlider.max) || 120, Math.round(initialOffsetHours))
+      );
+
       activeTrip = {
+        routeCoords: route.coordinates,
         waypoints,
         forecasts,
-        totalDurationSeconds: route.durationSeconds,
+        drivingDurationSeconds: route.durationSeconds,
         baseTime,
+        startQuery,
+        endQuery,
       };
 
-      departureSlider.value = "0";
+      departureSlider.value = String(clampedOffset);
       timeControlsEl.hidden = false;
-      updateWeatherForOffset(0);
+      updateSliderSafetyTrack();
+      updateWeatherForOffset(clampedOffset);
 
       setStatus(
-        `7-daagse verwachting geladen voor ${waypoints.length} punten. Sleep de schuifregelaar om vertrektijden te vergelijken.`
+        `Verwachting geladen voor ${waypoints.length} meetpunten (tot 5 dagen vooruit). Sleep de schuifregelaar om het veiligste vertrekmoment te kiezen.`
       );
 
       // On narrow mobile screens, collapse the search card so the map fills the viewport
@@ -460,4 +709,26 @@ routeForm.addEventListener("submit", async (event) => {
   } finally {
     setLoading(false);
   }
+}
+
+routeForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  planRoute(startInput.value.trim(), endInput.value.trim(), 0);
 });
+
+// Hydrate route automatically if opened via a shared URL (?from=...&to=...&offset=...&breaks=1)
+const initialParams = new URLSearchParams(window.location.search);
+const urlFrom = initialParams.get("from")?.trim();
+const urlTo = initialParams.get("to")?.trim();
+const urlOffset = Number(initialParams.get("offset")) || 0;
+const urlBreaks = initialParams.get("breaks") === "1";
+
+if (breaksToggle && urlBreaks) {
+  breaksToggle.checked = true;
+}
+
+if (urlFrom && urlTo) {
+  startInput.value = urlFrom;
+  endInput.value = urlTo;
+  planRoute(urlFrom, urlTo, urlOffset);
+}

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Route-Weer Planner</title>
-  <meta name="description" content="Plan een autoroute en bekijk de 7-daagse weersverwachting langs je rit." />
+  <meta name="description" content="Plan een autoroute en bekijk de weersverwachting tot 5 dagen vooruit langs je rit." />
 
   <!-- Apply saved theme before first paint (shared with connectenzo.nl) -->
   <script>
@@ -29,7 +29,7 @@
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     crossorigin=""
   />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=9" />
 </head>
 <body>
   <!-- Full-bleed edge-to-edge interactive map -->
@@ -49,7 +49,7 @@
         </span>
         <div>
           <h1>Route-Weer Planner</h1>
-          <p class="brand-sub">7-daagse verwachting langs je rit</p>
+          <p class="brand-sub">Verwachting tot 5 dagen vooruit langs je rit</p>
         </div>
       </div>
 
@@ -133,7 +133,7 @@
             <span id="summary-temp-range" class="stat-value">—</span>
           </div>
           <div class="stat-pill">
-            <span class="stat-label">Max. regen</span>
+            <span class="stat-label">Neerslag</span>
             <span id="summary-max-rain" class="stat-value">—</span>
           </div>
         </div>
@@ -194,6 +194,19 @@
         aria-label="Verschuif vertrektijd in uren"
       />
     </div>
+
+    <div class="time-footer">
+      <label class="break-toggle">
+        <input id="breaks-toggle" type="checkbox" />
+        <span>Reken rustpauzes mee (+15m / 2u)</span>
+      </label>
+      <div class="safety-legend" aria-label="Legenda veiligheidskleuren">
+        <span class="legend-item"><i class="legend-dot legend-dot--clear"></i>Goed</span>
+        <span class="legend-item"><i class="legend-dot legend-dot--notice"></i>Ter info</span>
+        <span class="legend-item"><i class="legend-dot legend-dot--caution"></i>Voorzichtig</span>
+        <span class="legend-item"><i class="legend-dot legend-dot--warning"></i>Gevaarlijk</span>
+      </div>
+    </div>
   </section>
 
   <!-- Leaflet JS exposes the global `L` object before our ES module runs -->
@@ -201,6 +214,6 @@
     src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     crossorigin=""
   ></script>
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/main.js?v=8"></script>
 </body>
 </html>
