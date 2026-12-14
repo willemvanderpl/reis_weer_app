@@ -1,0 +1,26 @@
+{
+  "name": "Route-Weer Planner",
+  "short_name": "Route-Weer",
+  "description": "Plan een autoroute en bekijk de weersverwachting en rijveiligheid tot 5 dagen vooruit langs je rit.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#071a29",
+  "theme_color": "#071a29",
+  "lang": "nl",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

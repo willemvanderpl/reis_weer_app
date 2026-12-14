@@ -2,9 +2,14 @@
 <html lang="nl" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Route-Weer Planner</title>
   <meta name="description" content="Plan een autoroute en bekijk de weersverwachting tot 5 dagen vooruit langs je rit." />
+  <meta name="theme-color" content="#071a29" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
 
   <!-- Apply saved theme before first paint (shared with connectenzo.nl) -->
   <script>
@@ -29,7 +34,7 @@
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     crossorigin=""
   />
-  <link rel="stylesheet" href="css/style.css?v=9" />
+  <link rel="stylesheet" href="css/style.css?v=10" />
 </head>
 <body>
   <!-- Full-bleed edge-to-edge interactive map -->
@@ -75,14 +80,29 @@
               <span class="pin-dot pin-dot--start" aria-hidden="true"></span>
               Vertrekpunt
             </label>
-            <input
-              id="start-input"
-              name="start"
-              type="text"
-              placeholder="bijv. Delft, Nederland"
-              autocomplete="off"
-              required
-            />
+            <div class="input-with-action">
+              <input
+                id="start-input"
+                name="start"
+                type="text"
+                placeholder="bijv. Delft, Nederland"
+                autocomplete="off"
+                required
+              />
+              <button
+                id="gps-btn"
+                class="gps-btn"
+                type="button"
+                title="Gebruik mijn huidige locatie"
+                aria-label="Gebruik mijn huidige locatie"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M12 2v3m0 14v3M2 12h3m14 0h3"></path>
+                  <circle cx="12" cy="12" r="8"></circle>
+                </svg>
+              </button>
+            </div>
             <ul id="start-suggestions" class="suggestions-list" role="listbox" hidden></ul>
           </div>
 
@@ -214,6 +234,6 @@
     src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     crossorigin=""
   ></script>
-  <script type="module" src="js/main.js?v=8"></script>
+  <script type="module" src="js/main.js?v=10"></script>
 </body>
 </html>

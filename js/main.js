@@ -17,6 +17,7 @@ import {
   selectVisibleWaypoints,
   assessDrivingHazards,
   computeEffectiveDurationSeconds,
+  findNearestCity,
   SEVERITY_RANK,
 } from "./waypoints.js?v=8";
 
@@ -26,6 +27,7 @@ const endInput = document.getElementById("end-input");
 const startSuggestionsEl = document.getElementById("start-suggestions");
 const endSuggestionsEl = document.getElementById("end-suggestions");
 const swapBtn = document.getElementById("swap-btn");
+const gpsBtn = document.getElementById("gps-btn");
 const planBtn = document.getElementById("plan-btn");
 const summaryContainer = document.getElementById("route-summary");
 const distanceEl = document.getElementById("summary-distance");
@@ -68,9 +70,20 @@ function syncThemeToggleLabel(theme) {
   if (themeLabelEl) {
     themeLabelEl.textContent = theme === "light" ? "Donker" : "Licht";
   }
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute("content", theme === "light" ? "#e8e2d8" : "#071a29");
+  }
 }
 
 syncThemeToggleLabel(initialTheme);
+
+// Register lightweight network-first service worker for PWA installability
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch((err) => {
+    console.warn("Service worker registration skipped:", err);
+  });
+}
 
 themeToggleBtn?.addEventListener("click", () => {
   const current = document.documentElement.getAttribute("data-theme");
@@ -269,6 +282,67 @@ swapBtn.addEventListener("click", () => {
   const tempPlace = selectedStart;
   selectedStart = selectedEnd;
   selectedEnd = tempPlace;
+});
+
+/**
+ * Parse a raw "lat,lon" coordinate string (e.g., from a GPS-shared URL) directly
+ * without calling Nominatim.
+ */
+function parseLatLonQuery(query) {
+  const match = query.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+  if (!match) return null;
+  const lat = Number(match[1]);
+  const lon = Number(match[2]);
+  if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+  const nearest = findNearestCity(lat, lon);
+  return {
+    lat,
+    lon,
+    displayName: nearest ? `Huidige locatie (${nearest})` : "Huidige locatie",
+    isGps: true,
+  };
+}
+
+gpsBtn?.addEventListener("click", () => {
+  if (!("geolocation" in navigator)) {
+    setStatus("GPS-locatie wordt niet ondersteund door deze browser.", true);
+    return;
+  }
+
+  startAutocomplete.closeList();
+  gpsBtn.disabled = true;
+  gpsBtn.classList.add("is-locating");
+  setStatus("Huidige locatie ophalen via GPS...");
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+      const nearest = findNearestCity(lat, lon);
+      const label = nearest ? `Huidige locatie (${nearest})` : "Huidige locatie";
+
+      startInput.value = label;
+      selectedStart = { lat, lon, displayName: label, isGps: true };
+      gpsBtn.disabled = false;
+      gpsBtn.classList.remove("is-locating");
+      setStatus("Huidige locatie ingesteld als vertrekpunt.");
+    },
+    (error) => {
+      gpsBtn.disabled = false;
+      gpsBtn.classList.remove("is-locating");
+      if (error.code === 1) {
+        setStatus(
+          "Locatietoegang geweigerd. Sta locatie toe in je browserinstellingen om GPS te gebruiken.",
+          true
+        );
+      } else if (error.code === 3) {
+        setStatus("Locatie ophalen duurde te lang. Probeer het opnieuw.", true);
+      } else {
+        setStatus("Kon huidige locatie niet bepalen.", true);
+      }
+    },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+  );
 });
 
 /**
@@ -641,11 +715,29 @@ async function planRoute(startQuery, endQuery, initialOffsetHours = 0) {
   activeTrip = null;
 
   try {
-    // Reuse cached Photon coordinates if picked from autocomplete; otherwise geocode via Nominatim
+    // Reuse cached Photon/GPS coordinates (or direct lat,lon URL params) before calling Nominatim
+    const parsedStartCoords = parseLatLonQuery(startQuery);
+    const parsedEndCoords = parseLatLonQuery(endQuery);
+
     const [startPlace, endPlace] = await Promise.all([
-      selectedStart ? Promise.resolve(selectedStart) : geocodePlace(startQuery),
-      selectedEnd ? Promise.resolve(selectedEnd) : geocodePlace(endQuery),
+      selectedStart
+        ? Promise.resolve(selectedStart)
+        : parsedStartCoords
+          ? Promise.resolve(parsedStartCoords)
+          : geocodePlace(startQuery),
+      selectedEnd
+        ? Promise.resolve(selectedEnd)
+        : parsedEndCoords
+          ? Promise.resolve(parsedEndCoords)
+          : geocodePlace(endQuery),
     ]);
+
+    const urlStartQuery = startPlace.isGps
+      ? `${startPlace.lat.toFixed(5)},${startPlace.lon.toFixed(5)}`
+      : startQuery;
+    const urlEndQuery = endPlace.isGps
+      ? `${endPlace.lat.toFixed(5)},${endPlace.lon.toFixed(5)}`
+      : endQuery;
 
     const route = await fetchRoute(startPlace, endPlace);
 
@@ -678,8 +770,8 @@ async function planRoute(startQuery, endQuery, initialOffsetHours = 0) {
         forecasts,
         drivingDurationSeconds: route.durationSeconds,
         baseTime,
-        startQuery,
-        endQuery,
+        startQuery: urlStartQuery,
+        endQuery: urlEndQuery,
       };
 
       departureSlider.value = String(clampedOffset);
