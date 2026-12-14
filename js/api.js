@@ -2,31 +2,113 @@ import { haversineKm } from "./waypoints.js?v=8";
 
 const NOMINATIM_BASE_URL = "https://nominatim.openstreetmap.org/search";
 const PHOTON_BASE_URL = "https://photon.komoot.io/api";
+const PHOTON_REVERSE_URL = "https://photon.komoot.io/reverse";
 const OSRM_BASE_URL = "https://router.project-osrm.org/route/v1/driving";
 const OPEN_METEO_BASE_URL = "https://api.open-meteo.com/v1/forecast";
 const MAX_SNAP_DISTANCE_KM = 50;
 
+// Tiny in-memory cache so backspacing or re-typing a place is 0 ms instant
+const SUGGESTION_CACHE = new Map();
+const MAX_CACHE_ENTRIES = 60;
+
 /**
- * Fetch typo-tolerant autocomplete suggestions from Photon (OpenStreetMap-based).
- *
- * Why Photon instead of Nominatim for autocomplete?
- * Nominatim's public policy forbids search-as-you-type requests, whereas Photon
- * is built specifically for fast, fuzzy autocomplete without an API key.
+ * Normalize user address input for OpenStreetMap/Photon:
+ * - Inserts a space into compact Dutch postcodes ("2611al" -> "2611 AL")
+ *   so OSM matches them reliably.
+ */
+function normalizeAddressQuery(query) {
+  return query
+    .trim()
+    .replace(/\b(\d{4})\s*([a-zA-Z]{2})\b/g, (_, digits, letters) => `${digits} ${letters.toUpperCase()}`);
+}
+
+/**
+ * Format a Photon GeoJSON feature into a clean two-line suggestion
+ * (title + subtitle) supporting cities, streets, house numbers, and postcodes.
+ */
+function formatPhotonSuggestion(props) {
+  const streetLine = [props.street, props.housenumber].filter(Boolean).join(" ").trim();
+  const locality = props.city || props.town || props.village || props.municipality || "";
+  const postcodeLocality = [props.postcode, locality].filter(Boolean).join(" ").trim();
+
+  let title = "";
+  const subParts = [];
+
+  if (props.name && streetLine && props.name.toLowerCase() !== streetLine.toLowerCase()) {
+    // Named POI / station / hotel with a street address
+    title = props.name;
+    subParts.push(streetLine, postcodeLocality || locality, props.country);
+  } else if (streetLine) {
+    // Street (+ optional house number)
+    title = streetLine;
+    subParts.push(postcodeLocality || locality, props.state, props.country);
+  } else if (props.name) {
+    // City, town, village, or landmark
+    title = props.name;
+    if (props.postcode && !props.name.includes(props.postcode)) {
+      subParts.push(props.postcode);
+    }
+    if (locality && locality.toLowerCase() !== props.name.toLowerCase()) {
+      subParts.push(locality);
+    }
+    subParts.push(props.state, props.country);
+  } else if (postcodeLocality) {
+    // Postal code match without a separate name
+    title = postcodeLocality;
+    subParts.push(props.state, props.country);
+  }
+
+  // Deduplicate subtitle pieces (e.g., avoid repeating city == state)
+  const seen = new Set([title.toLowerCase()]);
+  const cleanSubParts = [];
+  for (const part of subParts) {
+    if (!part) continue;
+    const key = part.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    cleanSubParts.push(part);
+  }
+
+  const subtitle = cleanSubParts.join(", ");
+  const label = subtitle ? `${title}, ${subtitle}` : title;
+  return { title, subtitle, label };
+}
+
+/**
+ * Fetch typo-tolerant, multilingual autocomplete suggestions from Photon
+ * supporting cities ("Parijs" / "Paris"), streets, house numbers, and postcodes.
  *
  * @param {string} query
  * @param {AbortSignal} [signal] - Allows cancelling stale in-flight requests
- * @returns {Promise<Array<{ lat: number, lon: number, label: string, displayName: string }>>}
+ * @param {{ lat: number, lon: number } | null} [biasCoords] - Optional proximity bias
+ * @returns {Promise<Array<{ lat: number, lon: number, title: string, subtitle: string, label: string, displayName: string }>>}
  */
-export async function searchPlaceSuggestions(query, signal) {
-  const trimmed = query.trim();
-  if (trimmed.length < 2) {
+export async function searchPlaceSuggestions(query, signal, biasCoords = null) {
+  const normalized = normalizeAddressQuery(query);
+  if (normalized.length < 2) {
     return [];
   }
 
+  // Round bias coords to 1 decimal (~11 km) so cache hits stay high while panning
+  const biasKey =
+    biasCoords && typeof biasCoords.lat === "number" && typeof biasCoords.lon === "number"
+      ? `${biasCoords.lat.toFixed(1)},${biasCoords.lon.toFixed(1)}`
+      : "none";
+  const cacheKey = `${normalized.toLowerCase()}|${biasKey}`;
+
+  if (SUGGESTION_CACHE.has(cacheKey)) {
+    return SUGGESTION_CACHE.get(cacheKey);
+  }
+
   const params = new URLSearchParams({
-    q: trimmed,
-    limit: "5",
+    q: normalized,
+    limit: "6",
   });
+
+  if (biasCoords && typeof biasCoords.lat === "number" && typeof biasCoords.lon === "number") {
+    params.set("lat", biasCoords.lat.toFixed(3));
+    params.set("lon", biasCoords.lon.toFixed(3));
+  }
 
   const response = await fetch(`${PHOTON_BASE_URL}?${params.toString()}`, {
     signal,
@@ -50,25 +132,62 @@ export async function searchPlaceSuggestions(query, signal) {
 
     // Photon returns GeoJSON [lon, lat] order — unpack accordingly
     const [lon, lat] = coords;
+    const { title, subtitle, label } = formatPhotonSuggestion(props);
 
-    // Build a concise, deduplicated label like "Rotterdam, South Holland, Netherlands"
-    const parts = [props.name, props.city, props.state, props.country]
-      .filter(Boolean)
-      .filter((part, idx, arr) => arr.indexOf(part) === idx);
+    if (!title || seenLabels.has(label.toLowerCase())) continue;
 
-    const label = parts.join(", ");
-    if (!label || seenLabels.has(label)) continue;
-
-    seenLabels.add(label);
+    seenLabels.add(label.toLowerCase());
     suggestions.push({
       lat: Number(lat),
       lon: Number(lon),
+      title,
+      subtitle,
       label,
       displayName: label,
     });
   }
 
+  if (SUGGESTION_CACHE.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = SUGGESTION_CACHE.keys().next().value;
+    SUGGESTION_CACHE.delete(oldestKey);
+  }
+  SUGGESTION_CACHE.set(cacheKey, suggestions);
+
   return suggestions;
+}
+
+/**
+ * Reverse-geocode exact GPS coordinates via Photon to display the real
+ * street/town name (e.g., "Delft" or "Markt, Delft") instead of only a major city.
+ *
+ * @param {number} lat
+ * @param {number} lon
+ * @returns {Promise<string | null>}
+ */
+export async function reverseGeocodeCoords(lat, lon) {
+  const params = new URLSearchParams({
+    lat: lat.toFixed(5),
+    lon: lon.toFixed(5),
+    limit: "1",
+  });
+
+  const response = await fetch(`${PHOTON_REVERSE_URL}?${params.toString()}`, {
+    headers: { Accept: "application/json" },
+  });
+
+  if (!response.ok) return null;
+
+  const data = await response.json();
+  const props = data?.features?.[0]?.properties;
+  if (!props) return null;
+
+  const locality = props.city || props.town || props.village || props.municipality || "";
+  const street = props.street || "";
+
+  if (street && locality) return `${street}, ${locality}`;
+  if (locality) return locality;
+  if (props.name) return props.name;
+  return null;
 }
 
 /**
@@ -79,7 +198,7 @@ export async function searchPlaceSuggestions(query, signal) {
  * @returns {Promise<{ lat: number, lon: number, displayName: string }>}
  */
 export async function geocodePlace(query) {
-  const trimmed = query.trim();
+  const trimmed = normalizeAddressQuery(query);
   if (!trimmed) {
     throw new Error("Vul een geldige plaatsnaam in.");
   }

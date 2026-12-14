@@ -63,6 +63,20 @@ export function initMap(containerId, _initialTheme = "dark") {
 }
 
 /**
+ * Return the current center of the map viewport for proximity-biased autocomplete.
+ * Falls back to the Netherlands/Benelux center before the map initializes.
+ *
+ * @returns {{ lat: number, lon: number }}
+ */
+export function getMapCenter() {
+  if (!mapInstance) {
+    return { lat: 52.1, lon: 5.1 };
+  }
+  const center = mapInstance.getCenter();
+  return { lat: center.lat, lon: center.lng };
+}
+
+/**
  * Draw a dual-layer glowing driving route polyline and minimalist start/end pins,
  * then zoom to fit neatly around the floating HUD panels.
  *

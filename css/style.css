@@ -403,17 +403,35 @@ body {
 }
 
 .suggestion-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
   padding: 0.5rem 0.65rem;
   border-radius: 8px;
-  font-size: 0.86rem;
   color: var(--text);
   cursor: pointer;
   transition: background-color 0.12s ease, color 0.12s ease;
 }
 
+.suggestion-title {
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.suggestion-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+
 .suggestion-item:hover,
 .suggestion-item.active {
   background: rgba(56, 189, 248, 0.16);
+}
+
+.suggestion-item:hover .suggestion-title,
+.suggestion-item.active .suggestion-title {
   color: var(--accent);
 }
 

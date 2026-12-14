@@ -1,17 +1,19 @@
 import {
   geocodePlace,
   searchPlaceSuggestions,
+  reverseGeocodeCoords,
   fetchRoute,
   fetchForecastForWaypoints,
   evaluateWaypointsAtDeparture,
-} from "./api.js?v=8";
+} from "./api.js?v=12";
 import {
   initMap,
+  getMapCenter,
   setMapTheme,
   renderRoute,
   renderRouteSegments,
   renderWeatherMarkers,
-} from "./map.js?v=8";
+} from "./map.js?v=11";
 import {
   sampleRouteWaypoints,
   selectVisibleWaypoints,
@@ -158,7 +160,18 @@ function attachAutocomplete(inputEl, listEl, onSelect, onClear, onFocus) {
       const li = document.createElement("li");
       li.className = "suggestion-item";
       li.role = "option";
-      li.textContent = item.label;
+
+      const titleEl = document.createElement("span");
+      titleEl.className = "suggestion-title";
+      titleEl.textContent = item.title || item.label;
+      li.appendChild(titleEl);
+
+      if (item.subtitle) {
+        const subEl = document.createElement("span");
+        subEl.className = "suggestion-sub";
+        subEl.textContent = item.subtitle;
+        li.appendChild(subEl);
+      }
 
       // Use mousedown instead of click so selection happens before the input blurs
       li.addEventListener("mousedown", (e) => {
@@ -184,15 +197,20 @@ function attachAutocomplete(inputEl, listEl, onSelect, onClear, onFocus) {
       return;
     }
 
-    // Wait 300 ms after the last keystroke before calling Photon
+    // Wait 200 ms after the last keystroke before calling Photon (biased toward map/GPS)
     debounceTimer = setTimeout(async () => {
       if (activeController) activeController.abort();
       activeController = new AbortController();
 
+      const biasCoords = selectedStart?.isGps
+        ? { lat: selectedStart.lat, lon: selectedStart.lon }
+        : getMapCenter();
+
       try {
         const suggestions = await searchPlaceSuggestions(
           query,
-          activeController.signal
+          activeController.signal,
+          biasCoords
         );
         // Never open a dropdown if the user already moved focus to another field
         if (document.activeElement !== inputEl) return;
@@ -203,7 +221,7 @@ function attachAutocomplete(inputEl, listEl, onSelect, onClear, onFocus) {
           closeList();
         }
       }
-    }, 300);
+    }, 200);
   });
 
   inputEl.addEventListener("keydown", (event) => {
@@ -315,14 +333,30 @@ gpsBtn?.addEventListener("click", () => {
   setStatus("Huidige locatie ophalen via GPS...");
 
   navigator.geolocation.getCurrentPosition(
-    (position) => {
+    async (position) => {
       const lat = position.coords.latitude;
       const lon = position.coords.longitude;
-      const nearest = findNearestCity(lat, lon);
-      const label = nearest ? `Huidige locatie (${nearest})` : "Huidige locatie";
 
-      startInput.value = label;
-      selectedStart = { lat, lon, displayName: label, isGps: true };
+      // Show instant offline fallback right away, then upgrade to exact street/town via Photon
+      const fallbackCity = findNearestCity(lat, lon);
+      let placeLabel = fallbackCity
+        ? `Huidige locatie (${fallbackCity})`
+        : "Huidige locatie";
+
+      startInput.value = placeLabel;
+      selectedStart = { lat, lon, displayName: placeLabel, isGps: true };
+
+      try {
+        const exactName = await reverseGeocodeCoords(lat, lon);
+        if (exactName && selectedStart?.isGps && selectedStart.lat === lat && selectedStart.lon === lon) {
+          placeLabel = `Huidige locatie (${exactName})`;
+          startInput.value = placeLabel;
+          selectedStart = { lat, lon, displayName: placeLabel, isGps: true };
+        }
+      } catch {
+        // Keep the instant offline fallback label if reverse-geocoding fails
+      }
+
       gpsBtn.disabled = false;
       gpsBtn.classList.remove("is-locating");
       setStatus("Huidige locatie ingesteld als vertrekpunt.");
